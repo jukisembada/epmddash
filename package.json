@@ -1,0 +1,17 @@
+{
+  "name": "antam-mrd-mre-dashboard",
+  "version": "3.0.0",
+  "description": "ANTAM MRD-MRE Dashboard Pekerjaan Terpadu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "keywords": ["antam", "dashboard", "mrd", "mre"],
+  "author": "ANTAM MRD-MRE",
+  "license": "UNLICENSED",
+  "private": true
+}

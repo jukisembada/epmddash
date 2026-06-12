@@ -1,0 +1,2082 @@
+// ==========================================================================
+// ANTAM MRD-MRE DASHBOARD - APPLICATION LOGIC
+// ==========================================================================
+
+const SUPERADMIN_EMAIL = 'juki.sembada@antam.com';
+
+// Deteksi mode: server HTTP atau file://
+const SERVER_MODE = location.protocol !== 'file:';
+
+// Superadmin seed (fallback jika server tidak dijangkau)
+const initialUsers = [{
+  name: 'Juki Sembada', email: 'juki.sembada@antam.com',
+  position: 'Mine Strategic Senior Engineer 2', stream: 'Bauksit',
+  password: 'bismillah', role: 'superadmin', approved: true
+}];
+
+// App State Management
+let db = {
+  users:       [],
+  tasks:       [],
+  currentUser: JSON.parse(sessionStorage.getItem('antam_current_user')) || null
+};
+
+// ==========================================================================
+// SERVER API LAYER — Baca / Tulis file JSON di server
+// ==========================================================================
+
+async function apiGet(endpoint, lsKey, fallback) {
+  if (!SERVER_MODE) return JSON.parse(localStorage.getItem(lsKey)) || fallback;
+  try {
+    const r = await fetch(endpoint);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('[API] GET', endpoint, 'gagal — pakai localStorage:', e.message);
+    return JSON.parse(localStorage.getItem(lsKey)) || fallback;
+  }
+}
+
+async function apiPost(endpoint, data, lsKey) {
+  if (lsKey) localStorage.setItem(lsKey, JSON.stringify(data));
+  if (!SERVER_MODE) return true;
+  try {
+    const r = await fetch(endpoint, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify(data)
+    });
+    return r.ok;
+  } catch (e) {
+    console.warn('[API] POST', endpoint, 'gagal:', e.message);
+    return false;
+  }
+}
+
+async function saveUsersToServer(users) { return apiPost('/api/users', users, 'antam_users'); }
+async function saveTasksToServer(tasks) { return apiPost('/api/tasks', tasks, 'antam_tasks'); }
+
+async function checkServerStatus() {
+  if (!SERVER_MODE) return false;
+  try { return (await fetch('/api/health')).ok; } catch { return false; }
+}
+
+// Global variables for edit flow & delete confirmation
+let editingTaskId = null;
+let taskToDeleteId = null;
+
+// Team member selection state
+let selectedTeamMembers = []; // array of { email, name, position, stream }
+let teamFilterStream = 'all'; // current stream filter for team panel
+
+
+// On Page Load — async agar bisa fetch data dari server
+document.addEventListener('DOMContentLoaded', async () => {
+  // ---- Muat data dari server (atau localStorage jika offline / file://) ----
+  db.users = await apiGet('/api/users', 'antam_users', [...initialUsers]);
+  db.tasks = await apiGet('/api/tasks', 'antam_tasks', []);
+
+  // Pastikan superadmin selalu ada
+  const saIdx = db.users.findIndex(u => u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase());
+  if (saIdx === -1) {
+    db.users.unshift({ ...initialUsers[0] });
+    await saveUsersToServer(db.users);
+  } else {
+    db.users[saIdx].role     = 'superadmin';
+    db.users[saIdx].approved = true;
+  }
+
+  // Validasi sesi aktif — pastikan user masih ada di db
+  if (db.currentUser) {
+    const still = db.users.find(u => u.email.toLowerCase() === db.currentUser.email.toLowerCase());
+    if (!still) {
+      db.currentUser = null;
+      sessionStorage.removeItem('antam_current_user');
+    }
+  }
+
+  // Set Topbar Date
+  const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('id-ID', dateOptions);
+
+  // Status server indicator
+  const connected = await checkServerStatus();
+  updateServerStatusIndicator(connected);
+
+  // Initialize view
+  initAppView();
+});
+
+// Helper saving — mirror localStorage + tulis ke server untuk users/tasks
+function saveToStorage(key, data) {
+  localStorage.setItem('antam_' + key, JSON.stringify(data));
+  if (key === 'users')            saveUsersToServer(data);
+  else if (key === 'tasks')       saveTasksToServer(data);
+  else if (key === 'current_user') sessionStorage.setItem('antam_current_user', JSON.stringify(data));
+}
+
+function updateServerStatusIndicator(connected) {
+  const dot  = document.getElementById('server-status-dot');
+  const text = document.getElementById('server-status-text');
+  if (!dot || !text) return;
+  dot.className    = 'server-dot ' + (connected ? 'connected' : 'offline');
+  text.textContent = connected ? 'File Server' : 'Mode Lokal';
+}
+
+// Superadmin helper
+function isSuperAdmin() {
+  return db.currentUser && db.currentUser.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase();
+}
+
+
+// Check auth status and show appropriate page
+function initAppView() {
+  const splash = document.getElementById("splash-screen");
+
+  // Fade out splash screen after loading animation
+  setTimeout(() => {
+    splash.style.opacity = "0";
+    splash.style.transform = "scale(1.05)";
+    setTimeout(() => {
+      splash.classList.add("hidden");
+    }, 500);
+  }, 1000);
+
+  if (db.currentUser) {
+    showAppPage();
+  } else {
+    showAuthPage();
+  }
+}
+
+function showAuthPage() {
+  document.getElementById("auth-page").classList.remove("hidden");
+  document.getElementById("app-page").classList.add("hidden");
+  switchTab("login");
+}
+
+function showAppPage() {
+  document.getElementById("auth-page").classList.add("hidden");
+  document.getElementById("app-page").classList.remove("hidden");
+
+  // Populate User Info
+  const user = db.currentUser;
+  const avatarText = user.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+
+  document.getElementById("user-avatar").textContent = avatarText;
+  document.getElementById("topbar-avatar").textContent = avatarText;
+  document.getElementById("sidebar-user-name").textContent = user.name;
+  document.getElementById("topbar-user-name").textContent = user.name;
+
+  const streamTag = document.getElementById("sidebar-user-stream");
+  streamTag.textContent = user.stream;
+  streamTag.className = "user-stream-tag " + user.stream.toLowerCase() + "-tag";
+
+  // Superadmin visual treatment
+  const isAdmin = isSuperAdmin();
+  const topbarBadge = document.getElementById("topbar-superadmin-badge");
+  const sidebarBadge = document.getElementById("sidebar-superadmin-badge");
+  const sidebarAvatar = document.getElementById("user-avatar");
+  const topbarAvatar = document.getElementById("topbar-avatar");
+
+  if (isAdmin) {
+    topbarBadge.classList.remove("hidden");
+    sidebarBadge.classList.remove("hidden");
+    sidebarAvatar.classList.add("superadmin-avatar");
+    topbarAvatar.classList.add("superadmin-avatar");
+    // Show superadmin-only nav items
+    document.querySelectorAll(".nav-item-superadmin").forEach(function(el) { el.classList.remove("hidden"); });
+  } else {
+    topbarBadge.classList.add("hidden");
+    sidebarBadge.classList.add("hidden");
+    sidebarAvatar.classList.remove("superadmin-avatar");
+    topbarAvatar.classList.remove("superadmin-avatar");
+    // Hide superadmin-only nav items
+    document.querySelectorAll(".nav-item-superadmin").forEach(function(el) { el.classList.add("hidden"); });
+  }
+
+  // Pre-fill stream in add-task form
+  document.getElementById("task-stream").value = user.stream;
+
+  // Render content
+  renderDashboard();
+  showSection("dashboard", document.getElementById("nav-dashboard"));
+}
+
+// ==========================================================================
+// AUTH FLOWS (LOGIN & REGISTER)
+// ==========================================================================
+
+function switchTab(type) {
+  const tabLogin = document.getElementById("tab-login");
+  const tabRegister = document.getElementById("tab-register");
+  const formLogin = document.getElementById("login-form");
+  const formRegister = document.getElementById("register-form");
+
+  if (type === "login") {
+    tabLogin.classList.add("active");
+    tabRegister.classList.remove("active");
+    formLogin.classList.remove("hidden");
+    formRegister.classList.add("hidden");
+  } else {
+    tabRegister.classList.add("active");
+    tabLogin.classList.remove("active");
+    formRegister.classList.remove("hidden");
+    formLogin.classList.add("hidden");
+  }
+
+  // Clear errors
+  document.getElementById("login-error").classList.add("hidden");
+  document.getElementById("reg-error").classList.add("hidden");
+}
+
+function selectStream(el) {
+  const options = document.querySelectorAll(".stream-option");
+  options.forEach(opt => opt.classList.remove("selected"));
+
+  el.classList.add("selected");
+  document.getElementById("reg-stream").value = el.getAttribute("data-stream");
+  document.getElementById("reg-error").classList.add("hidden");
+}
+
+function togglePass(id, btn) {
+  const input = document.getElementById(id);
+  if (input.type === "password") {
+    input.type = "text";
+    btn.textContent = "🙈";
+  } else {
+    input.type = "password";
+    btn.textContent = "👁";
+  }
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value.trim().toLowerCase();
+  const pass = document.getElementById("login-password").value;
+  const errDiv = document.getElementById("login-error");
+
+  // Validate email domain
+  if (!email.endsWith("@antam.com")) {
+    errDiv.textContent = "Email harus menggunakan domain korporat @antam.com";
+    errDiv.classList.remove("hidden");
+    return;
+  }
+
+  const user = db.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+
+  if (user) {
+    if (user.approved === false) {
+      errDiv.textContent = "Akun Anda belum disetujui oleh Superadmin. Silakan hubungi Superadmin.";
+      errDiv.classList.remove("hidden");
+      return;
+    }
+    db.currentUser = user;
+    saveToStorage('current_user', user);
+    showToast('Selamat datang kembali, ' + user.name + '!', 'success');
+
+    // Reset form
+    document.getElementById("login-form").reset();
+    showAppPage();
+  } else {
+    errDiv.textContent = "Email atau password salah.";
+    errDiv.classList.remove("hidden");
+  }
+}
+
+
+function closeEmailSimulation() {
+  document.getElementById("email-simulation-modal").classList.add("hidden");
+}
+
+function closeEmailSimulationOutside(e) {
+  if (e.target.id === "email-simulation-modal") {
+    closeEmailSimulation();
+  }
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const name = document.getElementById("reg-name").value.trim();
+  const position = document.getElementById("reg-position").value.trim();
+  const email = document.getElementById("reg-email").value.trim().toLowerCase();
+  const stream = document.getElementById("reg-stream").value;
+  const pass = document.getElementById("reg-password").value;
+  const errDiv = document.getElementById("reg-error");
+
+  // Validate email domain
+  if (!email.endsWith("@antam.com")) {
+    errDiv.textContent = "Email wajib menggunakan domain @antam.com";
+    errDiv.classList.remove("hidden");
+    return;
+  }
+
+  // Validate stream selection
+  if (!stream) {
+    errDiv.textContent = "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik)";
+    errDiv.classList.remove("hidden");
+    return;
+  }
+
+  // Check unique user
+  const exists = db.users.some(u => u.email.toLowerCase() === email);
+  if (exists) {
+    errDiv.textContent = "Email ini sudah terdaftar.";
+    errDiv.classList.remove("hidden");
+    return;
+  }
+
+  // Add new user with approved: false
+  const newUser = {
+    name: name,
+    position: position,
+    email: email,
+    stream: stream,
+    password: pass,
+    approved: false
+  };
+  db.users.push(newUser);
+  saveToStorage("users", db.users);
+
+  showToast("Permintaan registrasi berhasil dikirim ke Superadmin!", "success");
+
+  // Clear Form
+  document.getElementById("register-form").reset();
+  const options = document.querySelectorAll(".stream-option");
+  options.forEach(opt => opt.classList.remove("selected"));
+
+  // Switch to login tab
+  switchTab("login");
+}
+
+
+function handleLogout() {
+  db.currentUser = null;
+  sessionStorage.removeItem('antam_current_user');
+  showToast('Anda telah keluar dari sistem.', 'normal');
+  showAuthPage();
+
+  // Reset navigation states
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  document.getElementById("nav-dashboard").classList.add("active");
+}
+
+// ==========================================================================
+// NAVIGATION & SIDEBAR
+// ==========================================================================
+
+function toggleSidebar() {
+  document.body.classList.toggle("sidebar-collapsed-body");
+  document.body.classList.toggle("sidebar-open");
+}
+
+function showSection(sectionId, navElement) {
+  // Hide all sections
+  document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
+
+  // Show target section
+  const target = document.getElementById("section-" + sectionId);
+  if (target) target.classList.add("active");
+
+  // Update navigation styling
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  if (navElement) navElement.classList.add("active");
+
+  // Set breadcrumb
+  let crumb = "Dashboard";
+  if (sectionId === "my-tasks") crumb = "Pekerjaan Saya";
+  else if (sectionId === "add-task") crumb = editingTaskId ? "Edit Pekerjaan" : "Tambah Pekerjaan";
+  else if (sectionId === "manage-tasks") crumb = "Kelola Pekerjaan";
+  else if (sectionId === "pic-list") crumb = "Daftar PIC";
+  else if (sectionId === "backup") crumb = "Backup & Restore";
+  document.getElementById("breadcrumb").textContent = crumb;
+
+  // Render lists specifically if needed
+  if (sectionId === "my-tasks") {
+    renderMyTasks();
+  } else if (sectionId === "manage-tasks") {
+    renderManageTasks();
+  } else if (sectionId === "pic-list") {
+    renderPicList();
+  } else if (sectionId === "add-task" && !editingTaskId) {
+    // If opening fresh Add Task form, reset it
+    resetTaskForm();
+  } else if (sectionId === "backup") {
+    renderBackupSection();
+  }
+
+  // Close mobile sidebar if open
+  document.body.classList.remove("sidebar-open");
+}
+
+
+function showStreamFilter(stream, navElement) {
+  document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
+  document.getElementById("section-stream-filter").classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  if (navElement) navElement.classList.add("active");
+
+  document.getElementById("breadcrumb").textContent = "Stream: " + stream;
+
+  // Update section title
+  document.getElementById("stream-filter-title").textContent = "Stream " + stream;
+  document.getElementById("stream-filter-subtitle").textContent = "Daftar pekerjaan aktif pada stream " + stream;
+
+  // Render stream tasks list
+  renderStreamFilteredList(stream);
+  document.body.classList.remove("sidebar-open");
+}
+
+// ==========================================================================
+// RENDER VIEWS (DASHBOARD & DETAILS)
+// ==========================================================================
+
+function renderDashboard() {
+  const streams = ["Nikel", "Emas", "Bauksit", "Geoteknik"];
+  const counts = { Nikel: 0, Emas: 0, Bauksit: 0, Geoteknik: 0 };
+
+  // Clear column contents
+  streams.forEach(stream => {
+    document.getElementById("tasks-" + stream.toLowerCase()).innerHTML = "";
+  });
+
+  // Sort tasks by date (latest first)
+  const sortedTasks = [...db.tasks].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  sortedTasks.forEach(task => {
+    const listContainer = document.getElementById("tasks-" + task.stream.toLowerCase());
+    if (listContainer) {
+      counts[task.stream]++;
+
+      const card = createTaskCard(task);
+      listContainer.appendChild(card);
+    }
+  });
+
+  // Show empty states if no tasks in column
+  streams.forEach(stream => {
+    const listContainer = document.getElementById("tasks-" + stream.toLowerCase());
+    if (counts[stream] === 0) {
+      listContainer.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <p>Belum ada pekerjaan ${stream}</p>
+        </div>
+      `;
+    }
+
+    // Update badge values
+    document.getElementById("badge-" + stream.toLowerCase()).textContent = counts[stream];
+    document.getElementById("count-" + stream).textContent = counts[stream];
+    document.getElementById("stat-" + stream.toLowerCase()).textContent = counts[stream];
+  });
+
+  // Overall Total Stat
+  document.getElementById("stat-total").textContent = db.tasks.length;
+}
+
+function createTaskCard(task) {
+  const wrapper = document.createElement("div");
+  wrapper.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
+  wrapper.onclick = () => openTaskDetail(task.id);
+
+  const picInitials = task.pic.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+  const dateFormatted = formatDateString(task.end);
+  const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+
+  wrapper.innerHTML = `
+    <div class="task-card-header">
+      <div class="task-card-title">${escapeHTML(task.name)}</div>
+      <span class="task-card-badge ${statusClass}">${task.status}</span>
+    </div>
+    <p class="task-card-desc">${escapeHTML(task.desc)}</p>
+    <div class="task-card-progress-bar">
+      <div class="task-card-progress-fill" style="width: ${task.progress}%"></div>
+    </div>
+    <div class="task-card-footer">
+      <div class="task-card-pic" title="${escapeHTML(task.pic.name)} (${escapeHTML(task.pic.position)})">
+        <div class="task-pic-avatar">${picInitials}</div>
+        <span>${escapeHTML(task.pic.name.split(" ")[0])}</span>
+      </div>
+      <div class="task-card-dates">
+        <span>📅 Target: ${dateFormatted}</span>
+      </div>
+    </div>
+  `;
+
+  return wrapper;
+}
+
+function renderMyTasks() {
+  const container = document.getElementById("my-tasks-list");
+  container.innerHTML = "";
+
+  const myTasks = db.tasks.filter(t => t.pic.email.toLowerCase() === db.currentUser.email.toLowerCase());
+
+  if (myTasks.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color)">
+        <div class="empty-icon">📭</div>
+        <h3>Belum Ada Pekerjaan</h3>
+        <p>Anda belum mengunggah pekerjaan apa pun. Mulai tambahkan pekerjaan sekarang!</p>
+        <button class="btn-primary sm" style="margin-top: 15px" onclick="showSection('add-task', document.getElementById('nav-add-task'))">+ Tambah Pekerjaan</button>
+      </div>
+    `;
+    return;
+  }
+
+  myTasks.forEach(task => {
+    const cardWrap = document.createElement("div");
+    cardWrap.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
+    cardWrap.style.cursor = "default"; // Don't trigger standard details modal on wrapper click
+
+    const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+    const dateStart = formatDateString(task.start);
+    const dateEnd = formatDateString(task.end);
+
+    cardWrap.innerHTML = `
+      <div class="task-card-header" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">
+        <div class="task-card-title">${escapeHTML(task.name)}</div>
+        <span class="task-card-badge ${statusClass}">${task.status}</span>
+      </div>
+      <p class="task-card-desc" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.desc)}</p>
+      <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+        <div>📍 Lokasi: ${escapeHTML(task.location || '-')}</div>
+        <div>⚠️ Prioritas: ${task.priority}</div>
+        <div>📅 ${dateStart} - ${dateEnd}</div>
+      </div>
+      <div class="task-card-progress-bar">
+        <div class="task-card-progress-fill" style="width: ${task.progress}%"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted)">
+        <span>Progress: ${task.progress}%</span>
+        <span>Milestones: ${task.milestones.filter(m => m.checked).length}/${task.milestones.length} Selesai</span>
+      </div>
+      <div class="my-task-action-btns">
+        <button class="btn-card-edit" onclick="editTask('${task.id}')">✏️ Edit</button>
+        <button class="btn-card-delete" onclick="askDeleteTask('${task.id}')">🗑️ Hapus</button>
+      </div>
+    `;
+
+    container.appendChild(cardWrap);
+  });
+}
+
+let streamViewMode = "table"; // Default mode
+
+function setStreamViewMode(mode) {
+  streamViewMode = mode;
+  const tableWrap = document.getElementById("stream-filter-table-wrap");
+  const listWrap = document.getElementById("stream-filter-list");
+  const btnTable = document.getElementById("btn-stream-table");
+  const btnCards = document.getElementById("btn-stream-cards");
+
+  if (mode === "table") {
+    tableWrap.classList.remove("hidden");
+    listWrap.classList.add("hidden");
+    btnTable.classList.add("active");
+    btnCards.classList.remove("active");
+  } else {
+    tableWrap.classList.add("hidden");
+    listWrap.classList.remove("hidden");
+    btnTable.classList.remove("active");
+    btnCards.classList.add("active");
+  }
+}
+
+function renderStreamFilteredList(stream) {
+  const container = document.getElementById("stream-filter-list");
+  container.innerHTML = "";
+
+  const tableBody = document.getElementById("stream-filter-table-body");
+  tableBody.innerHTML = "";
+
+  const streamTasks = db.tasks.filter(t => t.stream === stream);
+
+  // Set visual mode active class on render
+  setStreamViewMode(streamViewMode);
+
+  if (streamTasks.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color)">
+        <div class="empty-icon">📭</div>
+        <h3>Belum Ada Pekerjaan</h3>
+        <p>Belum ada progress pekerjaan untuk stream ${stream}.</p>
+      </div>
+    `;
+    tableBody.innerHTML = `
+      <tr>
+        <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 30px;">
+          Belum ada pekerjaan untuk stream ${stream}.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  streamTasks.forEach(task => {
+    // 1. Populate Cards View
+    const cardWrap = document.createElement("div");
+    cardWrap.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
+    cardWrap.onclick = () => openTaskDetail(task.id);
+
+    const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+    const dateStart = formatDateString(task.start);
+    const dateEnd = formatDateString(task.end);
+    const initials = task.pic.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+
+    cardWrap.innerHTML = `
+      <div class="task-card-header">
+        <div class="task-card-title">${escapeHTML(task.name)}</div>
+        <span class="task-card-badge ${statusClass}">${task.status}</span>
+      </div>
+      <p class="task-card-desc">${escapeHTML(task.desc)}</p>
+      <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+        <div>📍 Lokasi: ${escapeHTML(task.location || '-')}</div>
+        <div>📅 ${dateStart} - ${dateEnd}</div>
+      </div>
+      <div class="task-card-progress-bar">
+        <div class="task-card-progress-fill" style="width: ${task.progress}%"></div>
+      </div>
+      <div class="task-card-footer">
+        <div class="task-card-pic" title="${escapeHTML(task.pic.name)} (${escapeHTML(task.pic.position)})">
+          <div class="task-pic-avatar">${initials}</div>
+          <span>${escapeHTML(task.pic.name)}</span>
+        </div>
+        <span>Progress: ${task.progress}%</span>
+      </div>
+    `;
+
+    container.appendChild(cardWrap);
+
+    // 2. Populate Table View
+    const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.onclick = () => openTaskDetail(task.id);
+
+    tr.innerHTML = `
+      <td>
+        <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary); margin-bottom: 4px;">
+          ${escapeHTML(task.name)}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          ${escapeHTML(task.desc)}
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 8px;">
+          <span>📍 ${escapeHTML(task.location || '-')}</span>
+          <span>•</span>
+          <span>⚠️ Prioritas: ${task.priority || 'Normal'}</span>
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="task-pic-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">${initials}</div>
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 600;">${escapeHTML(task.pic.name)}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHTML(task.pic.position)}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div style="font-size: 0.85rem; font-weight: 500; color: var(--text-primary);">
+          ${dateStart} - ${dateEnd}
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
+          Target: ${formatDateString(task.end)}
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; flex-direction: column; gap: 4px; max-width: 140px;">
+          <span class="task-card-badge ${statusClass}" style="width: fit-content; margin-bottom: 2px;">${task.status}</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="task-card-progress-bar" style="margin-bottom: 0; height: 5px; width: 80px;">
+              <div class="task-card-progress-fill" style="width: ${task.progress}%; background: var(--stream-${task.stream.toLowerCase()});"></div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 500;">${task.progress}%</span>
+          </div>
+        </div>
+      </td>
+    `;
+    tableBody.appendChild(tr);
+  });
+}
+
+// ==========================================================================
+// TASK CREATION / EDIT FLOW
+// ==========================================================================
+
+function updateProgressLabel(val) {
+  document.getElementById("progress-value").textContent = val + "%";
+}
+
+function addMilestone(text = "", checked = false) {
+  const container = document.getElementById("milestones-container");
+  const div = document.createElement("div");
+  div.className = "milestone-item";
+  div.innerHTML = `
+    <input type="text" class="form-input milestone-input-text" placeholder="Nama milestone / tahap kerja" value="${escapeHTML(text)}" required />
+    <input type="checkbox" class="detail-milestone-checkbox milestone-input-check" ${checked ? 'checked' : ''} />
+    <button type="button" class="btn-remove-milestone" onclick="this.parentElement.remove()">✕</button>
+  `;
+  container.appendChild(div);
+}
+
+function resetTaskForm() {
+  editingTaskId = null;
+  document.getElementById("task-form").reset();
+  document.getElementById("task-submit-label").textContent = "Simpan Pekerjaan";
+  document.getElementById("progress-value").textContent = "0%";
+  document.getElementById("milestones-container").innerHTML = "";
+
+  // Reset job type to Individu
+  setJobType('Individu');
+  selectedTeamMembers = [];
+  updateSelectedMembersDisplay();
+
+  // Keep user stream as pre-selection
+  if (db.currentUser) {
+    document.getElementById("task-stream").value = db.currentUser.stream;
+  }
+}
+
+// ==========================================================================
+// JOB TYPE (INDIVIDU / TIM)
+// ==========================================================================
+
+function setJobType(type) {
+  document.getElementById('task-job-type').value = type;
+  document.getElementById('btn-individu').classList.toggle('active', type === 'Individu');
+  document.getElementById('btn-tim').classList.toggle('active', type === 'Tim');
+
+  const panel = document.getElementById('team-members-panel');
+  if (type === 'Tim') {
+    panel.classList.remove('hidden');
+    teamFilterStream = 'all';
+    document.querySelectorAll('.team-filter-btn').forEach(function (b) { b.classList.remove('active'); });
+    var firstBtn = document.querySelector('.team-filter-btn:first-child');
+    if (firstBtn) firstBtn.classList.add('active');
+    var searchEl = document.getElementById('team-search');
+    if (searchEl) searchEl.value = '';
+    renderTeamUserList();
+  } else {
+    panel.classList.add('hidden');
+  }
+}
+
+function filterTeamUsers(stream, btn) {
+  teamFilterStream = stream;
+  document.querySelectorAll('.team-filter-btn').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderTeamUserList();
+}
+
+function renderTeamUserList() {
+  var container = document.getElementById('team-user-list');
+  if (!container) return;
+
+  var searchEl = document.getElementById('team-search');
+  var searchVal = searchEl ? searchEl.value.toLowerCase().trim() : '';
+  var currentEmail = db.currentUser ? db.currentUser.email.toLowerCase() : '';
+
+  var users = db.users.filter(function (u) {
+    if (u.email.toLowerCase() === currentEmail) return false;
+    if (teamFilterStream !== 'all' && u.stream !== teamFilterStream) return false;
+    if (searchVal) {
+      var haystack = (u.name + ' ' + u.position + ' ' + u.stream).toLowerCase();
+      if (haystack.indexOf(searchVal) === -1) return false;
+    }
+    return true;
+  });
+
+  if (users.length === 0) {
+    container.innerHTML = '<div class="team-user-empty">Tidak ada pengguna ditemukan untuk filter ini.</div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  users.forEach(function (u) {
+    var isSelected = selectedTeamMembers.some(function (m) { return m.email === u.email; });
+    var initials = u.name.split(' ').map(function (n) { return n[0]; }).slice(0, 2).join('').toUpperCase();
+    var streamClass = u.stream.toLowerCase() + '-tag';
+
+    var item = document.createElement('div');
+    item.className = 'team-user-item' + (isSelected ? ' selected' : '');
+    item.onclick = (function (user) { return function () { toggleTeamMember(user); }; })(u);
+    item.innerHTML =
+      '<div class="team-user-avatar">' + initials + '</div>' +
+      '<div class="team-user-info">' +
+      '<span class="team-user-name">' + escapeHTML(u.name) + '</span>' +
+      '<span class="team-user-pos">' + escapeHTML(u.position) + '</span>' +
+      '</div>' +
+      '<span class="team-user-stream-tag user-stream-tag ' + streamClass + '">' + u.stream + '</span>' +
+      '<div class="team-user-check">' + (isSelected ? '✓' : '') + '</div>';
+    container.appendChild(item);
+  });
+}
+
+function toggleTeamMember(user) {
+  var idx = selectedTeamMembers.findIndex(function (m) { return m.email === user.email; });
+  if (idx === -1) {
+    selectedTeamMembers.push({
+      email: user.email,
+      name: user.name,
+      position: user.position,
+      stream: user.stream
+    });
+  } else {
+    selectedTeamMembers.splice(idx, 1);
+  }
+  renderTeamUserList();
+  updateSelectedMembersDisplay();
+}
+
+function updateSelectedMembersDisplay() {
+  var wrap = document.getElementById('team-selected-wrap');
+  var container = document.getElementById('team-selected-members');
+  if (!wrap || !container) return;
+
+  if (selectedTeamMembers.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+  container.innerHTML = '';
+
+  selectedTeamMembers.forEach(function (m) {
+    var initials = m.name.split(' ').map(function (n) { return n[0]; }).slice(0, 2).join('').toUpperCase();
+    var badge = document.createElement('div');
+    badge.className = 'team-member-badge';
+    badge.innerHTML =
+      '<div class="team-member-badge-avatar">' + initials + '</div>' +
+      '<span>' + escapeHTML(m.name.split(' ')[0]) + '</span>' +
+      '<button type="button" class="team-member-badge-remove" onclick="removeTeamMember(\'' + m.email + '\')" title="Hapus ' + escapeHTML(m.name) + '">✕</button>';
+    container.appendChild(badge);
+  });
+}
+
+function removeTeamMember(email) {
+  selectedTeamMembers = selectedTeamMembers.filter(function (m) { return m.email !== email; });
+  renderTeamUserList();
+  updateSelectedMembersDisplay();
+}
+
+
+
+function handleAddTask(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("task-name").value.trim();
+  const desc = document.getElementById("task-desc").value.trim();
+  const stream = document.getElementById("task-stream").value;
+  const status = document.getElementById("task-status").value;
+  const location = document.getElementById("task-location").value.trim();
+  const priority = document.getElementById("task-priority").value;
+  const start = document.getElementById("task-start").value;
+  const end = document.getElementById("task-end").value;
+  const progress = parseInt(document.getElementById("task-progress").value);
+  const jobType = document.getElementById("task-job-type").value || 'Individu';
+  const teamMembers = jobType === 'Tim' ? selectedTeamMembers.slice() : [];
+
+  // Gather milestones
+  const milestoneNodes = document.querySelectorAll(".milestone-item");
+  const milestones = [];
+  milestoneNodes.forEach(function (node) {
+    const textVal = node.querySelector(".milestone-input-text").value.trim();
+    const checkedVal = node.querySelector(".milestone-input-check").checked;
+    if (textVal) {
+      milestones.push({ text: textVal, checked: checkedVal });
+    }
+  });
+
+  if (editingTaskId) {
+    const index = db.tasks.findIndex(function (t) { return t.id === editingTaskId; });
+    if (index !== -1) {
+      const origTask = db.tasks[index];
+      db.tasks[index] = Object.assign({}, origTask, {
+        name: name, desc: desc, stream: stream, status: status,
+        location: location, priority: priority, start: start, end: end,
+        progress: progress, milestones: milestones,
+        jobType: jobType, teamMembers: teamMembers
+      });
+      showToast("Pekerjaan berhasil diperbarui!", "success");
+    }
+  } else {
+    const newTask = {
+      id: "task-" + Date.now(),
+      name: name, desc: desc, stream: stream, status: status,
+      location: location, priority: priority, start: start, end: end,
+      progress: progress, jobType: jobType, teamMembers: teamMembers,
+      pic: {
+        name: db.currentUser.name,
+        email: db.currentUser.email,
+        position: db.currentUser.position
+      },
+      milestones: milestones,
+      createdAt: new Date().toISOString()
+    };
+    db.tasks.push(newTask);
+    showToast("Pekerjaan baru berhasil diunggah!", "success");
+  }
+
+  saveToStorage("tasks", db.tasks);
+
+  if (editingTaskId) {
+    showSection("my-tasks", document.getElementById("nav-my-tasks"));
+  } else {
+    showSection("dashboard", document.getElementById("nav-dashboard"));
+  }
+
+  resetTaskForm();
+  renderDashboard();
+}
+
+function editTask(id) {
+  const task = db.tasks.find(function (t) { return t.id === id; });
+  if (!task) return;
+
+  editingTaskId = task.id;
+
+  document.getElementById("breadcrumb").textContent = "Edit Pekerjaan";
+  document.getElementById("task-submit-label").textContent = "Perbarui Pekerjaan";
+
+  document.getElementById("task-name").value = task.name;
+  document.getElementById("task-desc").value = task.desc;
+  document.getElementById("task-stream").value = task.stream;
+  document.getElementById("task-status").value = task.status;
+  document.getElementById("task-location").value = task.location || "";
+  document.getElementById("task-priority").value = task.priority || "Normal";
+  document.getElementById("task-start").value = task.start;
+  document.getElementById("task-end").value = task.end;
+  document.getElementById("task-progress").value = task.progress;
+  document.getElementById("progress-value").textContent = task.progress + "%";
+
+  // Restore job type & team members
+  selectedTeamMembers = task.teamMembers ? task.teamMembers.slice() : [];
+  setJobType(task.jobType || 'Individu');
+  updateSelectedMembersDisplay();
+
+  // Re-build milestones list
+  const container = document.getElementById("milestones-container");
+  container.innerHTML = "";
+  if (task.milestones && task.milestones.length > 0) {
+    task.milestones.forEach(function (m) { addMilestone(m.text, m.checked); });
+  }
+
+  document.querySelectorAll(".section").forEach(function (sec) { sec.classList.remove("active"); });
+  document.getElementById("section-add-task").classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(function (item) { item.classList.remove("active"); });
+}
+
+// ==========================================================================
+// DETAILS MODAL & MILESTONE INTERACTIVE UPDATING
+// ==========================================================================
+
+function openTaskDetail(id) {
+  const task = db.tasks.find(t => t.id === id);
+  if (!task) return;
+
+  const modal = document.getElementById("task-modal");
+  const content = document.getElementById("modal-content");
+
+  const streamClass = task.stream.toLowerCase() + "-tag";
+  const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+
+  const startStr = formatDateString(task.start);
+  const endStr = formatDateString(task.end);
+
+  // Check if current user is owner
+  const isOwner = db.currentUser && db.currentUser.email.toLowerCase() === task.pic.email.toLowerCase();
+
+  let milestonesHTML = "";
+  if (task.milestones && task.milestones.length > 0) {
+    task.milestones.forEach((m, idx) => {
+      milestonesHTML += `
+        <div class="detail-milestone-row ${m.checked ? 'checked' : ''}">
+          <div class="detail-milestone-dot"></div>
+          <span class="detail-milestone-text">${escapeHTML(m.text)}</span>
+          ${isOwner ?
+          `<input type="checkbox" class="detail-milestone-checkbox" ${m.checked ? 'checked' : ''} onchange="toggleDetailMilestone('${task.id}', ${idx}, this)" />` :
+          `<input type="checkbox" class="detail-milestone-checkbox" ${m.checked ? 'checked' : ''} disabled />`
+        }
+        </div>
+      `;
+    });
+  } else {
+    milestonesHTML = `<p style="font-size:0.85rem; color:var(--text-muted); font-style:italic">Tidak ada milestone khusus.</p>`;
+  }
+
+  // Build team/job-type section
+  const jobType = task.jobType || 'Individu';
+  const teamChip = '<span class="task-type-chip ' + jobType.toLowerCase() + '">' + (jobType === 'Tim' ? '👥' : '👤') + ' ' + jobType + '</span>';
+
+  let teamSectionHTML = '';
+  if (jobType === 'Tim' && task.teamMembers && task.teamMembers.length > 0) {
+    let memberRows = task.teamMembers.map(function (m) {
+      const ini = m.name.split(' ').map(function (n) { return n[0]; }).slice(0, 2).join('').toUpperCase();
+      const sc2 = m.stream.toLowerCase() + '-tag';
+      return '<div class="detail-team-member">' +
+        '<div class="detail-team-avatar">' + ini + '</div>' +
+        '<div class="detail-team-info">' +
+        '<span class="detail-team-name">' + escapeHTML(m.name) + '</span>' +
+        '<span class="detail-team-pos">' + escapeHTML(m.position) + '</span>' +
+        '</div>' +
+        '<span class="detail-team-stream user-stream-tag ' + sc2 + '">' + m.stream + '</span>' +
+        '</div>';
+    }).join('');
+    teamSectionHTML = '<div><h3 class="detail-section-title">👥 Anggota Tim</h3><div class="detail-team-list">' + memberRows + '</div></div>';
+  }
+
+  content.innerHTML =
+    '<div class="detail-header">' +
+    '<div class="detail-stream-wrap">' +
+    '<span class="user-stream-tag ' + streamClass + '">' + task.stream + '</span>' +
+    '<div style="display:flex;gap:6px;align-items:center;">' + teamChip + '<span class="task-card-badge ' + statusClass + '">' + task.status + '</span></div>' +
+    '</div>' +
+    '<h2 class="detail-title">' + escapeHTML(task.name) + '</h2>' +
+    '<div class="detail-meta-row">' +
+    '<div class="detail-meta-item">👤 <strong>PIC:</strong> ' + escapeHTML(task.pic.name) + ' (' + escapeHTML(task.pic.position) + ')</div>' +
+    '<div class="detail-meta-item">📍 <strong>Area:</strong> ' + escapeHTML(task.location || '-') + '</div>' +
+    '<div class="detail-meta-item">⚠️ <strong>Prioritas:</strong> ' + (task.priority || 'Normal') + '</div>' +
+    '</div>' +
+    '</div>' +
+    '<div class="detail-body">' +
+    '<div>' +
+    '<h3 class="detail-section-title">Deskripsi Pekerjaan</h3>' +
+    '<p class="detail-desc">' + escapeHTML(task.desc) + '</p>' +
+    '</div>' +
+    teamSectionHTML +
+    '<div class="detail-progress-section">' +
+    '<div class="detail-progress-header">' +
+    '<span>Progress Timeline</span>' +
+    '<span id="detail-progress-percent">' + task.progress + '%</span>' +
+    '</div>' +
+    '<div class="detail-progress-bar">' +
+    '<div class="detail-progress-fill" id="detail-progress-fill" style="width:' + task.progress + '%"></div>' +
+    '</div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);margin-top:8px;">' +
+    '<span>Mulai: ' + startStr + '</span>' +
+    '<span>Target Selesai: ' + endStr + '</span>' +
+    '</div>' +
+    '</div>' +
+    '<div>' +
+    '<h3 class="detail-section-title">Milestones / Tahapan Kerja</h3>' +
+    '<div class="detail-milestones-list">' + milestonesHTML + '</div>' +
+    (isOwner ? '<p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">💡 Sebagai PIC, Anda dapat menandai/mencentang tahapan di atas langsung dari sini.</p>' : '') +
+    '</div>' +
+    (isOwner ?
+      '<div style="display:flex;gap:12px;margin-top:10px;border-top:1px solid var(--border-color);padding-top:20px;">' +
+      '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>' +
+      '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>' +
+      '</div>' : '') +
+    '</div>';
+
+  modal.classList.remove("hidden");
+}
+
+
+function closeModal() {
+  document.getElementById("task-modal").classList.add("hidden");
+}
+
+function closeModalOutside(e) {
+  if (e.target.id === "task-modal") {
+    closeModal();
+  }
+}
+
+// PIC can check/uncheck milestone inside modal directly
+function toggleDetailMilestone(taskId, milestoneIndex, checkbox) {
+  const task = db.tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  // Set milestone checked status
+  task.milestones[milestoneIndex].checked = checkbox.checked;
+
+  // Auto-calculate progress based on milestones if user wants, or keep manual.
+  // Let's implement smart update: if all milestones checked, make it 100%, if not, update visual checks.
+  const row = checkbox.parentElement;
+  if (checkbox.checked) {
+    row.classList.add("checked");
+  } else {
+    row.classList.remove("checked");
+  }
+
+  // Update total progress based on ratio checked (only if there are milestones)
+  const total = task.milestones.length;
+  const checked = task.milestones.filter(m => m.checked).length;
+  const calculatedProgress = Math.round((checked / total) * 100);
+
+  task.progress = calculatedProgress;
+
+  // Auto-update status if 100% finished
+  if (calculatedProgress === 100) {
+    task.status = "Selesai";
+  } else if (calculatedProgress > 0 && task.status === "Perencanaan") {
+    task.status = "Berjalan";
+  }
+
+  // Update UI inside modal without closing it
+  document.getElementById("detail-progress-percent").textContent = task.progress + "%";
+  document.getElementById("detail-progress-fill").style.width = task.progress + "%";
+
+  // Re-render whole dashboard & lists to keep accurate sync
+  saveToStorage("tasks", db.tasks);
+  renderDashboard();
+  renderMyTasks();
+}
+
+// ==========================================================================
+// DELETE FLOWS
+// ==========================================================================
+
+function askDeleteTask(id) {
+  const task = db.tasks.find(t => t.id === id);
+  if (!task) return;
+
+  const canDelete = isSuperAdmin() || (db.currentUser && db.currentUser.stream === task.stream);
+  if (!canDelete) {
+    showToast("Anda hanya dapat menghapus pekerjaan dari stream Anda sendiri.", "error");
+    return;
+  }
+
+  taskToDeleteId = id;
+  document.getElementById("delete-modal").classList.remove("hidden");
+}
+
+function closeDeleteModal() {
+  taskToDeleteId = null;
+  document.getElementById("delete-modal").classList.add("hidden");
+}
+
+function closeDeleteModalOutside(e) {
+  if (e.target.id === "delete-modal") {
+    closeDeleteModal();
+  }
+}
+
+function confirmDelete() {
+  if (!taskToDeleteId) return;
+
+  const task = db.tasks.find(t => t.id === taskToDeleteId);
+  if (task) {
+    const canDelete = isSuperAdmin() || (db.currentUser && db.currentUser.stream === task.stream);
+    if (!canDelete) {
+      showToast("Anda hanya dapat menghapus pekerjaan dari stream Anda sendiri.", "error");
+      closeDeleteModal();
+      return;
+    }
+  }
+
+  db.tasks = db.tasks.filter(t => t.id !== taskToDeleteId);
+  saveToStorage("tasks", db.tasks);
+
+  showToast("Pekerjaan berhasil dihapus.", "success");
+
+  closeDeleteModal();
+  renderDashboard();
+  renderMyTasks();
+
+  // If we are currently displaying manage tasks page, refresh it
+  const currentCrumb = document.getElementById("breadcrumb").textContent;
+  if (currentCrumb === "Kelola Pekerjaan") {
+    renderManageTasks();
+  }
+
+  // If we are currently displaying a filtered list, refresh it
+  if (currentCrumb.startsWith("Stream: ")) {
+    const stream = currentCrumb.replace("Stream: ", "");
+    renderStreamFilteredList(stream);
+  }
+}
+
+// ==========================================================================
+// HELPERS
+// ==========================================================================
+
+function showToast(msg, type = "normal") {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.className = `toast ${type}`;
+  toast.classList.remove("hidden");
+
+  // Retrigger animation
+  toast.style.animation = 'none';
+  toast.offsetHeight; /* trigger reflow */
+  toast.style.animation = null;
+
+  setTimeout(() => {
+    toast.classList.add("hidden");
+  }, 3000);
+}
+
+function formatDateString(dateStr) {
+  if (!dateStr) return "-";
+  const date = new Date(dateStr);
+  const options = { year: 'numeric', month: 'short', day: 'numeric' };
+  return date.toLocaleDateString('id-ID', options);
+}
+
+function escapeHTML(str) {
+  if (!str) return "";
+  return str.replace(/[&<>'"]/g,
+    tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag)
+  );
+}
+
+// ==========================================================================
+// ADMIN TOOLS: MANAGE & DELETE TASKS
+// ==========================================================================
+
+function renderManageTasks() {
+  const container = document.getElementById("manage-tasks-list");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const searchVal = document.getElementById("manage-search").value.toLowerCase().trim();
+  const streamFilter = document.getElementById("manage-filter-stream").value;
+
+  // Control clear all tasks button visibility
+  const clearAllBtn = document.getElementById("btn-clear-all-tasks");
+  if (clearAllBtn) {
+    clearAllBtn.style.display = isSuperAdmin() ? "block" : "none";
+  }
+
+  const filtered = db.tasks.filter(task => {
+    const matchesSearch = task.name.toLowerCase().includes(searchVal) ||
+      task.desc.toLowerCase().includes(searchVal) ||
+      task.pic.name.toLowerCase().includes(searchVal);
+    const matchesStream = !streamFilter || task.stream === streamFilter;
+    return matchesSearch && matchesStream;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">
+          Tidak ada pekerjaan ditemukan.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  filtered.forEach(function (task) {
+    const tr = document.createElement("tr");
+    const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+    const taskJobType = task.jobType || 'Individu';
+    const teamCount = (task.teamMembers && task.teamMembers.length) ? task.teamMembers.length : 0;
+    const teamCountLabel = taskJobType === 'Tim' && teamCount > 0
+      ? '<div style="font-size:0.7rem;color:var(--stream-geoteknik);margin-top:2px;">+' + teamCount + ' anggota tim</div>'
+      : '';
+
+    const canDelete = isSuperAdmin() || (db.currentUser && db.currentUser.stream === task.stream);
+    const deleteBtn = canDelete
+      ? '<button class="btn-table-delete" onclick="askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>'
+      : '<button class="btn-table-delete" disabled style="opacity:0.3;cursor:not-allowed;" title="Hanya dapat menghapus pekerjaan dari stream Anda">🔒 Hapus</button>';
+
+    tr.innerHTML =
+      '<td style="cursor:pointer" onclick="openTaskDetail(\'' + task.id + '\')">' +
+      '<div style="font-weight:600;margin-bottom:4px;">' + escapeHTML(task.name) + '</div>' +
+      '<span class="task-type-chip ' + taskJobType.toLowerCase() + '">' + (taskJobType === 'Tim' ? '👥' : '👤') + ' ' + taskJobType + '</span>' +
+      '</td>' +
+      '<td><span class="user-stream-tag ' + task.stream.toLowerCase() + '-tag">' + task.stream + '</span></td>' +
+      '<td>' +
+      '<div style="font-size:0.85rem">' + escapeHTML(task.pic.name) + '</div>' +
+      '<div style="font-size:0.75rem;color:var(--text-muted)">' + escapeHTML(task.pic.position) + '</div>' +
+      teamCountLabel +
+      '</td>' +
+      '<td>' +
+      '<div style="display:flex;align-items:center;gap:8px;">' +
+      '<div class="task-card-progress-bar" style="margin-bottom:0;width:60px;">' +
+      '<div class="task-card-progress-fill" style="width:' + task.progress + '%"></div>' +
+      '</div>' +
+      '<span>' + task.progress + '%</span>' +
+      '</div>' +
+      '</td>' +
+      '<td><span class="task-card-badge ' + statusClass + '">' + task.status + '</span></td>' +
+      '<td style="text-align:right">' +
+      deleteBtn +
+      '</td>';
+    container.appendChild(tr);
+  });
+}
+
+// ==========================================================================
+// DAFTAR PIC — PIC LIST SECTION
+// ==========================================================================
+
+// Avatar background colors per stream
+var PIC_AVATAR_COLORS = {
+  Nikel: { bg: 'var(--stream-nikel)', text: '#0b0f19' },
+  Emas: { bg: 'var(--stream-emas)', text: '#0b0f19' },
+  Bauksit: { bg: 'var(--stream-bauksit)', text: '#fff' },
+  Geoteknik: { bg: 'var(--stream-geoteknik)', text: '#fff' }
+};
+
+var picToDeleteEmail = null;
+
+function renderPicList() {
+  var body = document.getElementById('pic-list-body');
+  var statsRow = document.getElementById('pic-stats-row');
+  if (!body || !statsRow) return;
+
+  var searchVal = (document.getElementById('pic-search')?.value || '').toLowerCase().trim();
+  var streamFilter = document.getElementById('pic-filter-stream')?.value || '';
+
+  // ---- Stats cards ----
+  var streams = [
+    { key: 'Nikel', icon: '🔩', color: 'var(--stream-nikel)', rgb: 'var(--stream-nikel-rgb)' },
+    { key: 'Emas', icon: '✨', color: 'var(--stream-emas)', rgb: 'var(--stream-emas-rgb)' },
+    { key: 'Bauksit', icon: '🪨', color: 'var(--stream-bauksit)', rgb: 'var(--stream-bauksit-rgb)' },
+    { key: 'Geoteknik', icon: '⛰️', color: 'var(--stream-geoteknik)', rgb: 'var(--stream-geoteknik-rgb)' }
+  ];
+
+  statsRow.innerHTML = streams.map(function (s) {
+    var count = db.users.filter(function (u) { return u.stream === s.key; }).length;
+    return '<div class="pic-stat-card">' +
+      '<div class="pic-stat-icon">' + s.icon + '</div>' +
+      '<div class="pic-stat-info">' +
+      '<div class="pic-stat-count" style="color:' + s.color + '">' + count + '</div>' +
+      '<div class="pic-stat-label">PIC ' + s.key + '</div>' +
+      '</div>' +
+      '<div class="pic-stat-glow" style="background:' + s.color + '"></div>' +
+      '</div>';
+  }).join('');
+
+  // ---- Filter users ----
+  var users = db.users.filter(function (u) {
+    if (streamFilter && u.stream !== streamFilter) return false;
+    if (searchVal) {
+      var hay = (u.name + ' ' + u.position + ' ' + u.email + ' ' + u.stream).toLowerCase();
+      if (hay.indexOf(searchVal) === -1) return false;
+    }
+    return true;
+  });
+
+  // ---- Empty state ----
+  if (users.length === 0) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada PIC ditemukan.</td></tr>';
+    return;
+  }
+
+  // ---- Render rows ----
+  body.innerHTML = '';
+  var currentEmail = db.currentUser ? db.currentUser.email.toLowerCase() : '';
+
+  users.forEach(function (u) {
+    var initials = u.name.split(' ').map(function (n) { return n[0]; }).slice(0, 2).join('').toUpperCase();
+    var colors = PIC_AVATAR_COLORS[u.stream] || { bg: 'var(--color-antam)', text: '#0b0f19' };
+    var streamClass = u.stream.toLowerCase() + '-tag';
+    var isMe = u.email.toLowerCase() === currentEmail;
+
+    // Count tasks where this user is PIC or team member
+    var taskCount = db.tasks.filter(function (t) {
+      var isPic = t.pic && t.pic.email.toLowerCase() === u.email.toLowerCase();
+      var isTeam = t.teamMembers && t.teamMembers.some(function (m) { return m.email.toLowerCase() === u.email.toLowerCase(); });
+      return isPic || isTeam;
+    }).length;
+
+    var youBadge = isMe ? '<span class="pic-you-badge">Anda</span>' : '';
+    var taskBadge = taskCount > 0
+      ? '<span class="pic-task-count-badge has-tasks">📋 ' + taskCount + ' pekerjaan</span>'
+      : '<span class="pic-task-count-badge">Belum ada</span>';
+
+    var pendingBadge = (u.approved === false) ? '<span class="status-pending" style="color: var(--status-review); background: rgba(245, 158, 11, 0.15); font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-left: 8px;">Menunggu Approval</span>' : '';
+
+    var actionBtns = '';
+    if (isMe) {
+      actionBtns = '<button class="btn-table-delete" disabled style="opacity:0.35;cursor:not-allowed;" title="Tidak bisa hapus akun aktif">🚫 Anda</button>';
+    } else if (isSuperAdmin()) {
+      if (u.approved === false) {
+        actionBtns = '<button class="pic-approve-superadmin" onclick="approvePic(\'' + u.email + '\')" style="background-color: var(--status-done); color: #0b0f19; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; margin-right: 8px; transition: all 0.2s;" onmouseover="this.style.opacity=0.9" onmouseout="this.style.opacity=1">✓ Approve</button>';
+      }
+      actionBtns += '<button class="pic-delete-superadmin" onclick="askDeletePic(\'' + u.email + '\')">🗑️ Hapus</button>';
+    } else {
+      actionBtns = '<button class="btn-table-delete" disabled style="opacity:0.3;cursor:not-allowed;" title="Hanya Superadmin yang dapat menghapus PIC">🔒 Batasi</button>';
+    }
+
+
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' +
+      '<div class="pic-cell-name">' +
+      '<div class="pic-avatar-lg" style="background:' + colors.bg + ';color:' + colors.text + '">' + initials + '</div>' +
+      '<div class="pic-name-info">' +
+      '<span class="pic-name-text">' + escapeHTML(u.name) + youBadge + pendingBadge + '</span>' +
+      '<span class="pic-email-text">' + escapeHTML(u.email) + '</span>' +
+      '</div>' +
+      '</div>' +
+      '</td>' +
+      '<td><span class="user-stream-tag ' + streamClass + '">' + u.stream + '</span></td>' +
+      '<td style="font-size:0.88rem;color:var(--text-primary);">' + escapeHTML(u.position) + '</td>' +
+      '<td style="font-size:0.82rem;color:var(--text-muted);">' + escapeHTML(u.email) + '</td>' +
+      '<td>' + taskBadge + '</td>' +
+      '<td style="text-align:right; white-space: nowrap;">' + actionBtns + '</td>';
+
+    body.appendChild(tr);
+  });
+}
+
+function approvePic(email) {
+  const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (!user) return;
+
+  user.approved = true;
+  saveToStorage("users", db.users);
+
+  // Show Toast
+  showToast("Akun " + user.name + " berhasil disetujui!", "success");
+
+  // Open default mail client (e.g., Outlook) via mailto: URL
+  const recipient = encodeURIComponent(user.email);
+  const subject = encodeURIComponent("Persetujuan Aktivasi Akun - ANTAM MRD-MRE");
+  const bodyText = `Halo rekan Geologist/Engineer,
+
+Selamat! Permintaan pendaftaran akun Anda dengan email ${user.email} telah disetujui oleh Superadmin.
+
+Kini Anda sudah dapat masuk ke sistem Dashboard Pekerjaan Terpadu ANTAM menggunakan alamat email korporat dan password yang Anda daftarkan sebelumnya.
+
+Salam,
+Superadmin ANTAM MRD-MRE`;
+  const body = encodeURIComponent(bodyText);
+  const mailtoUrl = `mailto:${recipient}?subject=${subject}&body=${body}`;
+
+  // Redirect browser to open mail client window
+  window.location.href = mailtoUrl;
+
+  // Refresh PIC List
+  renderPicList();
+}
+
+function askDeletePic(email) {
+  picToDeleteEmail = email;
+  var user = db.users.find(function (u) { return u.email === email; });
+  if (!user) return;
+
+  // Count tasks where user is the SOLE PIC (not shared via teamMembers)
+  var solePicTasks = db.tasks.filter(function (t) {
+    return t.pic && t.pic.email.toLowerCase() === email.toLowerCase();
+  });
+  var teamMemberTasks = db.tasks.filter(function (t) {
+    return t.teamMembers && t.teamMembers.some(function (m) { return m.email.toLowerCase() === email.toLowerCase(); });
+  });
+
+  var warnEl = document.getElementById('delete-pic-warning');
+  if (solePicTasks.length > 0) {
+    warnEl.innerHTML =
+      '<strong>' + escapeHTML(user.name) + '</strong> masih menjadi PIC pada <strong>' + solePicTasks.length + ' pekerjaan</strong>.' +
+      ' Pekerjaan tersebut akan kehilangan PIC. Lanjutkan?';
+  } else if (teamMemberTasks.length > 0) {
+    warnEl.innerHTML =
+      '<strong>' + escapeHTML(user.name) + '</strong> terdaftar di <strong>' + teamMemberTasks.length + ' tim pekerjaan</strong>.' +
+      ' Data tim akan diperbarui otomatis.';
+  } else {
+    warnEl.textContent = 'Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  document.getElementById('delete-pic-modal').classList.remove('hidden');
+}
+
+function closeDeletePicModal() {
+  picToDeleteEmail = null;
+  document.getElementById('delete-pic-modal').classList.add('hidden');
+}
+
+function closeDeletePicModalOutside(e) {
+  if (e.target.id === 'delete-pic-modal') closeDeletePicModal();
+}
+
+function confirmDeletePic() {
+  if (!picToDeleteEmail) return;
+  var email = picToDeleteEmail.toLowerCase();
+
+  // Remove user from db.users
+  db.users = db.users.filter(function (u) { return u.email.toLowerCase() !== email; });
+  saveToStorage('users', db.users);
+
+  // Remove from teamMembers in all tasks
+  db.tasks.forEach(function (t) {
+    if (t.teamMembers && t.teamMembers.length > 0) {
+      t.teamMembers = t.teamMembers.filter(function (m) { return m.email.toLowerCase() !== email; });
+      // If no more team members, keep jobType as Tim (owner's choice)
+    }
+  });
+  saveToStorage('tasks', db.tasks);
+
+  closeDeletePicModal();
+  showToast('PIC berhasil dihapus dari sistem.', 'success');
+  renderPicList();
+  renderDashboard();
+}
+
+function clearAllTasksConfirm() {
+  if (!isSuperAdmin()) {
+    showToast("Hanya Superadmin yang dapat mengosongkan seluruh pekerjaan.", "error");
+    return;
+  }
+
+  const confirmFirst = confirm("⚠️ PERINGATAN! Apakah Anda yakin ingin menghapus SELURUH pekerjaan dari sistem?");
+  if (confirmFirst) {
+    const confirmSecond = confirm("⚠️ Tindakan ini bersifat permanen dan tidak dapat dibatalkan. Konfirmasi penghapusan?");
+    if (confirmSecond) {
+      db.tasks = [];
+      saveToStorage("tasks", db.tasks);
+      showToast("Seluruh pekerjaan berhasil dibersihkan.", "success");
+      renderDashboard();
+      renderManageTasks();
+
+      // Update sidebar counts
+      document.getElementById("count-Nikel").textContent = 0;
+      document.getElementById("count-Emas").textContent = 0;
+      document.getElementById("count-Bauksit").textContent = 0;
+      document.getElementById("count-Geoteknik").textContent = 0;
+    }
+  }
+}
+
+// ==========================================================================
+// BACKUP & RESTORE SYSTEM
+// ==========================================================================
+
+var backupSchedulerInterval = null;
+var backupCountdownInterval = null;
+var pendingRestoreData = null;
+
+// Backup history stored in localStorage
+function getBackupHistory() {
+  return JSON.parse(localStorage.getItem('antam_backup_history') || '[]');
+}
+
+function saveBackupHistory(history) {
+  localStorage.setItem('antam_backup_history', JSON.stringify(history));
+}
+
+function recordBackupEntry(isAuto, taskCount) {
+  var history = getBackupHistory();
+  var entry = {
+    time: new Date().toISOString(),
+    isAuto: isAuto,
+    taskCount: taskCount,
+    filename: generateBackupFilename(new Date())
+  };
+  history.unshift(entry); // newest first
+  if (history.length > 20) history = history.slice(0, 20); // cap at 20 entries
+  saveBackupHistory(history);
+  return entry;
+}
+
+function generateBackupFilename(dateObj) {
+  var d = dateObj;
+  var pad = function(n) { return String(n).padStart(2, '0'); };
+  return 'ANTAM-MRD-MRE-Backup_' +
+    d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
+}
+
+/**
+ * Core backup function — creates and downloads the JSON file.
+ */
+function performBackup(isAuto) {
+  var backupData = {
+    version: '1.0',
+    exportedAt: new Date().toISOString(),
+    exportedBy: db.currentUser ? db.currentUser.email : 'system-auto',
+    isAutoBackup: isAuto,
+    tasks: db.tasks,
+    users: db.users
+  };
+
+  var json = JSON.stringify(backupData, null, 2);
+  var blob = new Blob([json], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+
+  var filename = generateBackupFilename(new Date());
+
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  // Record to history
+  var entry = recordBackupEntry(isAuto, db.tasks.length);
+
+  // Save last backup time in localStorage
+  localStorage.setItem('antam_last_backup', new Date().toISOString());
+
+  // Refresh the backup section if visible
+  var section = document.getElementById('section-backup');
+  if (section && section.classList.contains('active')) {
+    renderBackupSection();
+  }
+
+  if (isAuto) {
+    showToast('💾 Auto-backup selesai! File disimpan: ' + filename, 'success');
+  } else {
+    showToast('💾 Backup berhasil didownload! Upload ke SharePoint sekarang.', 'success');
+  }
+}
+
+/**
+ * Triggered by "Backup Sekarang" button.
+ */
+function triggerManualBackup() {
+  performBackup(false);
+}
+
+/**
+ * Auto-backup scheduler — checks if it is 16:30 every minute.
+ * Ensures backup only happens once per day at 16:30.
+ */
+function startAutoBackupScheduler() {
+  // Clear any previous intervals
+  if (backupSchedulerInterval) clearInterval(backupSchedulerInterval);
+
+  // Run every 30 seconds for precision
+  backupSchedulerInterval = setInterval(function() {
+    var now = new Date();
+    var hours = now.getHours();
+    var mins = now.getMinutes();
+
+    // Check if it's exactly 16:30 (trigger window: 16:30:00 - 16:30:29)
+    if (hours === 16 && mins === 30) {
+      var lastBackupStr = localStorage.getItem('antam_last_backup');
+      var shouldBackup = true;
+
+      if (lastBackupStr) {
+        var lastBackup = new Date(lastBackupStr);
+        // Only trigger if we haven't already done a backup in the last 5 minutes
+        var diffMs = now.getTime() - lastBackup.getTime();
+        if (diffMs < 5 * 60 * 1000) {
+          shouldBackup = false;
+        }
+      }
+
+      if (shouldBackup) {
+        performBackup(true);
+      }
+    }
+  }, 30000); // check every 30 seconds
+}
+
+/**
+ * Countdown to next 16:30 backup
+ */
+function startBackupCountdown() {
+  if (backupCountdownInterval) clearInterval(backupCountdownInterval);
+
+  function updateCountdown() {
+    var now = new Date();
+    var target = new Date(now);
+    target.setHours(16, 30, 0, 0);
+
+    if (now >= target) {
+      // Already past 16:30 today, next is tomorrow
+      target.setDate(target.getDate() + 1);
+    }
+
+    var diffMs = target.getTime() - now.getTime();
+    var totalSecs = Math.floor(diffMs / 1000);
+    var hours = Math.floor(totalSecs / 3600);
+    var mins = Math.floor((totalSecs % 3600) / 60);
+    var secs = totalSecs % 60;
+
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+
+    var hEl = document.getElementById('countdown-hours');
+    var mEl = document.getElementById('countdown-mins');
+    var sEl = document.getElementById('countdown-secs');
+    var subEl = document.getElementById('backup-status-sub');
+
+    if (hEl) hEl.textContent = pad(hours);
+    if (mEl) mEl.textContent = pad(mins);
+    if (sEl) sEl.textContent = pad(secs);
+
+    if (subEl) {
+      var dateStr = target.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+      subEl.textContent = 'Backup otomatis berikutnya: ' + dateStr + ' pukul 16:30 WIB';
+    }
+  }
+
+  updateCountdown();
+  backupCountdownInterval = setInterval(updateCountdown, 1000);
+}
+
+/**
+ * Render the Backup & Restore section UI.
+ */
+function renderBackupSection() {
+  if (!isSuperAdmin()) return;
+
+  // Update last backup info
+  var lastBackupStr = localStorage.getItem('antam_last_backup');
+  var lastTimeEl = document.getElementById('backup-last-time');
+  var dataCountEl = document.getElementById('backup-data-count');
+
+  if (lastTimeEl) {
+    if (lastBackupStr) {
+      var d = new Date(lastBackupStr);
+      lastTimeEl.textContent = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+        ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    } else {
+      lastTimeEl.textContent = 'Belum ada';
+    }
+  }
+  if (dataCountEl) {
+    dataCountEl.textContent = db.tasks.length + ' pekerjaan, ' + db.users.length + ' pengguna';
+  }
+
+  // Start countdown
+  startBackupCountdown();
+
+  // Render history
+  renderBackupHistory();
+}
+
+function renderBackupHistory() {
+  var container = document.getElementById('backup-history-list');
+  if (!container) return;
+
+  var history = getBackupHistory();
+
+  if (history.length === 0) {
+    container.innerHTML = '<div class="empty-state" style="padding: 30px;"><div class="empty-icon">📭</div><p>Belum ada riwayat backup yang tercatat.</p></div>';
+    return;
+  }
+
+  container.innerHTML = history.map(function(entry, idx) {
+    var d = new Date(entry.time);
+    var timeStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) +
+      ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    var typeBadge = entry.isAuto
+      ? '<span class="backup-type-badge auto">⏰ Auto</span>'
+      : '<span class="backup-type-badge manual">💾 Manual</span>';
+
+    return '<div class="backup-history-item">' +
+      '<div class="backup-history-left">' +
+      typeBadge +
+      '<div class="backup-history-meta">' +
+      '<div class="backup-history-filename">' + escapeHTML(entry.filename) + '</div>' +
+      '<div class="backup-history-time">' + timeStr + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="backup-history-right">' +
+      '<span class="backup-history-count">' + entry.taskCount + ' task</span>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// ---- RESTORE ----
+
+function handleRestoreFileSelect(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+
+  var nameEl = document.getElementById('restore-file-name');
+  var btn = document.getElementById('btn-confirm-restore');
+
+  if (!file.name.endsWith('.json')) {
+    showToast('File harus berformat .json', 'error');
+    return;
+  }
+
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      // Validate basic structure
+      if (!parsed.tasks || !Array.isArray(parsed.tasks)) {
+        throw new Error('Format backup tidak valid: missing tasks array');
+      }
+
+      pendingRestoreData = parsed;
+
+      if (nameEl) nameEl.textContent = '✅ ' + file.name;
+      if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+      }
+
+      var infoEl = document.getElementById('restore-confirm-info');
+      if (infoEl) {
+        var exportDate = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('id-ID') : 'Tidak diketahui';
+        infoEl.textContent = 'File: ' + file.name + ' | Waktu backup: ' + exportDate +
+          ' | ' + parsed.tasks.length + ' pekerjaan akan dipulihkan.';
+      }
+
+      showToast('📁 File backup berhasil dibaca! Klik Restore untuk melanjutkan.', 'success');
+    } catch (err) {
+      showToast('File backup tidak valid: ' + err.message, 'error');
+      pendingRestoreData = null;
+      if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.4';
+        btn.style.cursor = 'not-allowed';
+      }
+      if (nameEl) nameEl.textContent = '❌ File tidak valid — pilih file lain';
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openRestoreConfirmModal() {
+  if (!pendingRestoreData) return;
+  document.getElementById('restore-confirm-modal').classList.remove('hidden');
+}
+
+function closeRestoreConfirmModal() {
+  document.getElementById('restore-confirm-modal').classList.add('hidden');
+}
+
+function closeRestoreConfirmModalOutside(e) {
+  if (e.target.id === 'restore-confirm-modal') closeRestoreConfirmModal();
+}
+
+function confirmRestoreData() {
+  if (!pendingRestoreData || !isSuperAdmin()) return;
+
+  // Restore tasks
+  db.tasks = pendingRestoreData.tasks || [];
+  saveToStorage('tasks', db.tasks);
+
+  // Optionally restore users (keep current superadmin intact)
+  if (pendingRestoreData.users && Array.isArray(pendingRestoreData.users)) {
+    // Merge: keep current superadmin record, restore all other users from backup
+    var restoredUsers = pendingRestoreData.users.filter(function(u) {
+      return u.email.toLowerCase() !== SUPERADMIN_EMAIL.toLowerCase();
+    });
+    var superadminRecord = db.users.find(function(u) {
+      return u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase();
+    }) || initialUsers.find(function(u) {
+      return u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase();
+    });
+    db.users = [superadminRecord].concat(restoredUsers);
+    saveToStorage('users', db.users);
+  }
+
+  closeRestoreConfirmModal();
+
+  // Reset file input
+  var fileInput = document.getElementById('restore-file-input');
+  if (fileInput) fileInput.value = '';
+  var nameEl = document.getElementById('restore-file-name');
+  if (nameEl) nameEl.textContent = '📁 Pilih File Backup (.json)';
+  var btn = document.getElementById('btn-confirm-restore');
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.4'; btn.style.cursor = 'not-allowed'; }
+  pendingRestoreData = null;
+
+  // Refresh everything
+  renderDashboard();
+  renderBackupSection();
+
+  showToast('✅ Data berhasil dipulihkan dari backup!', 'success');
+}
+
+// Start scheduler once app loads
+document.addEventListener('DOMContentLoaded', function() {
+  startAutoBackupScheduler();
+});
+
+// ==========================================================================
+// USER MANAGEMENT — Superadmin Tools
+// ==========================================================================
+
+var editingUserEmail = null; // email user yang sedang di-edit
+
+// Buka section kelola user
+function showUserManagement(navElement) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const sec = document.getElementById('section-user-management');
+  if (sec) sec.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  if (navElement) navElement.classList.add('active');
+
+  document.getElementById('breadcrumb').textContent = 'Kelola User';
+  renderUserManagement();
+  document.body.classList.remove('sidebar-open');
+}
+
+function renderUserManagement() {
+  const body = document.getElementById('um-table-body');
+  if (!body) return;
+
+  const searchVal    = (document.getElementById('um-search')?.value || '').toLowerCase().trim();
+  const streamFilter = document.getElementById('um-filter-stream')?.value || '';
+
+  let users = db.users.filter(u => {
+    if (streamFilter && u.stream !== streamFilter) return false;
+    if (searchVal) {
+      const hay = (u.name + ' ' + u.email + ' ' + u.position + ' ' + u.stream).toLowerCase();
+      if (!hay.includes(searchVal)) return false;
+    }
+    return true;
+  });
+
+  if (users.length === 0) {
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada user ditemukan.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = '';
+  users.forEach(u => {
+    const initials   = u.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    const streamCls  = u.stream.toLowerCase() + '-tag';
+    const roleBadge  = u.role === 'superadmin'
+      ? '<span style="background:rgba(251,191,36,0.15);color:#fbbf24;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700;">⚡ Superadmin</span>'
+      : '<span style="background:rgba(148,163,184,0.12);color:var(--text-secondary);padding:2px 8px;border-radius:4px;font-size:0.72rem;">👤 User</span>';
+    const approvedBadge = u.approved
+      ? '<span style="background:rgba(52,211,153,0.12);color:#34d399;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:600;">✅ Aktif</span>'
+      : '<span style="background:rgba(245,158,11,0.12);color:#f59e0b;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:600;">⏳ Pending</span>';
+    const isSA     = u.role === 'superadmin';
+    const editBtn  = '<button class="btn-table-edit" onclick="openEditUserModal(\'' + escapeHTML(u.email) + '\')">✏️ Edit</button>';
+    const delBtn   = isSA
+      ? '<button class="btn-table-delete" disabled style="opacity:0.3;cursor:not-allowed;" title="Superadmin tidak bisa dihapus">🔒</button>'
+      : '<button class="btn-table-delete" onclick="askDeletePic(\'' + escapeHTML(u.email) + '\')">🗑️ Hapus</button>';
+    const approveBtn = (!u.approved && !isSA)
+      ? '<button class="pic-approve-superadmin" style="background:var(--status-done);color:#0b0f19;border:none;padding:4px 10px;border-radius:6px;font-size:0.78rem;font-weight:700;cursor:pointer;margin-right:6px;" onclick="approvePic(\'' + escapeHTML(u.email) + '\')">✓ Approve</button>'
+      : '';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><div style="display:flex;align-items:center;gap:10px;">' +
+        '<div class="pic-avatar-lg" style="background:var(--color-antam);color:#0b0f19;">' + initials + '</div>' +
+        '<div><div style="font-weight:600;font-size:0.9rem;">' + escapeHTML(u.name) + '</div>' +
+        '<div style="font-size:0.77rem;color:var(--text-muted);">' + escapeHTML(u.email) + '</div></div>' +
+      '</div></td>' +
+      '<td>' + roleBadge + '</td>' +
+      '<td><span class="user-stream-tag ' + streamCls + '">' + u.stream + '</span></td>' +
+      '<td style="font-size:0.85rem;">' + escapeHTML(u.position) + '</td>' +
+      '<td>' + approvedBadge + '</td>' +
+      '<td>' + (u.createdAt ? new Date(u.createdAt).toLocaleDateString('id-ID') : '-') + '</td>' +
+      '<td style="text-align:right;white-space:nowrap;">' + approveBtn + editBtn + ' ' + delBtn + '</td>';
+    body.appendChild(tr);
+  });
+}
+
+// ---- TAMBAH USER (oleh superadmin) ----------------------------------------
+function openAddUserModal() {
+  editingUserEmail = null;
+  document.getElementById('um-modal-title').textContent    = '➕ Tambah User Baru';
+  document.getElementById('um-modal-submit-label').textContent = 'Simpan User';
+  document.getElementById('um-form').reset();
+  document.getElementById('um-email').disabled = false;
+  document.getElementById('um-password-row').style.display = '';
+  document.getElementById('um-modal-error').classList.add('hidden');
+
+  // Reset stream options
+  document.querySelectorAll('#um-stream-selector .stream-option').forEach(o => o.classList.remove('selected'));
+  document.getElementById('um-stream').value = '';
+
+  document.getElementById('um-modal').classList.remove('hidden');
+}
+
+function openEditUserModal(email) {
+  const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (!user) return;
+
+  editingUserEmail = user.email;
+  document.getElementById('um-modal-title').textContent    = '✏️ Edit User';
+  document.getElementById('um-modal-submit-label').textContent = 'Perbarui User';
+  document.getElementById('um-modal-error').classList.add('hidden');
+
+  // Isi form
+  document.getElementById('um-name').value     = user.name;
+  document.getElementById('um-position').value = user.position;
+  document.getElementById('um-email').value    = user.email;
+  document.getElementById('um-email').disabled = true; // email tidak boleh diubah
+  document.getElementById('um-role').value     = user.role || 'user';
+  document.getElementById('um-approved').value = user.approved ? '1' : '0';
+  document.getElementById('um-password').value = '';
+  document.getElementById('um-password-row').style.display = ''; // tampilkan (opsional saat edit)
+
+  // Set stream
+  document.querySelectorAll('#um-stream-selector .stream-option').forEach(o => {
+    o.classList.toggle('selected', o.getAttribute('data-stream') === user.stream);
+  });
+  document.getElementById('um-stream').value = user.stream || '';
+
+  document.getElementById('um-modal').classList.remove('hidden');
+}
+
+function closeUmModal() {
+  document.getElementById('um-modal').classList.add('hidden');
+  editingUserEmail = null;
+}
+function closeUmModalOutside(e) {
+  if (e.target.id === 'um-modal') closeUmModal();
+}
+
+function selectUmStream(el) {
+  document.querySelectorAll('#um-stream-selector .stream-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('um-stream').value = el.getAttribute('data-stream');
+  document.getElementById('um-modal-error').classList.add('hidden');
+}
+
+async function handleUmSubmit(e) {
+  e.preventDefault();
+  const errDiv  = document.getElementById('um-modal-error');
+  const name    = document.getElementById('um-name').value.trim();
+  const pos     = document.getElementById('um-position').value.trim();
+  const email   = document.getElementById('um-email').value.trim().toLowerCase();
+  const stream  = document.getElementById('um-stream').value;
+  const pass    = document.getElementById('um-password').value;
+  const role    = document.getElementById('um-role').value;
+  const approved = document.getElementById('um-approved').value === '1';
+
+  if (!email.endsWith('@antam.com')) {
+    errDiv.textContent = 'Email harus menggunakan domain @antam.com';
+    errDiv.classList.remove('hidden'); return;
+  }
+  if (!stream) {
+    errDiv.textContent = 'Pilih stream terlebih dahulu';
+    errDiv.classList.remove('hidden'); return;
+  }
+
+  if (editingUserEmail) {
+    // ---- MODE EDIT ----
+    const idx = db.users.findIndex(u => u.email.toLowerCase() === editingUserEmail.toLowerCase());
+    if (idx === -1) return;
+    db.users[idx].name     = name;
+    db.users[idx].position = pos;
+    db.users[idx].stream   = stream;
+    db.users[idx].role     = role;
+    db.users[idx].approved = approved;
+    if (pass) db.users[idx].password = pass; // update password hanya jika diisi
+    await saveUsersToServer(db.users);
+    showToast('User ' + name + ' berhasil diperbarui!', 'success');
+  } else {
+    // ---- MODE TAMBAH ----
+    if (!pass || pass.length < 6) {
+      errDiv.textContent = 'Password minimal 6 karakter';
+      errDiv.classList.remove('hidden'); return;
+    }
+    const exists = db.users.some(u => u.email.toLowerCase() === email);
+    if (exists) {
+      errDiv.textContent = 'Email sudah terdaftar';
+      errDiv.classList.remove('hidden'); return;
+    }
+    const newUser = { name, email, position: pos, stream, password: pass, role, approved, createdAt: new Date().toISOString() };
+    db.users.push(newUser);
+    await saveUsersToServer(db.users);
+    showToast('User ' + name + ' berhasil ditambahkan!', 'success');
+  }
+
+  closeUmModal();
+  renderUserManagement();
+  renderPicList(); // refresh daftar PIC juga
+}

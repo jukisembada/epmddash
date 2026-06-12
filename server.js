@@ -1,0 +1,200 @@
+// ==========================================================================
+// ANTAM MRD-MRE DASHBOARD — FILE SERVER
+// Node.js + Express: menyajikan file statis & API untuk baca/tulis database
+// Jalankan dengan: node server.js
+// Akses di:        http://localhost:3000
+// ==========================================================================
+
+const express = require('express');
+const fs      = require('fs');
+const path    = require('path');
+
+const app  = express();
+const PORT = process.env.PORT || 3000;
+
+// ---- Paths ----------------------------------------------------------------
+const DATA_DIR   = path.join(__dirname, 'data');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
+
+// ---- Middleware ------------------------------------------------------------
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static(__dirname));   // sajikan index.html, app.js, style.css, assets/
+
+// ---- Helpers ---------------------------------------------------------------
+function readJSON(filePath, defaultVal) {
+  try {
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf8');
+    }
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (e) {
+    console.error('[DB ERROR] Cannot read', filePath, e.message);
+    return defaultVal;
+  }
+}
+
+function writeJSON(filePath, data) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    return true;
+  } catch (e) {
+    console.error('[DB ERROR] Cannot write', filePath, e.message);
+    return false;
+  }
+}
+
+// Superadmin seed — pastikan superadmin selalu ada
+const SUPERADMIN_SEED = {
+  name:     'Juki Sembada',
+  email:    'juki.sembada@antam.com',
+  position: 'Mine Strategic Senior Engineer 2',
+  stream:   'Bauksit',
+  password: 'bismillah',
+  role:     'superadmin',
+  approved: true
+};
+
+function ensureSuperadmin(users) {
+  const idx = users.findIndex(u => u.email.toLowerCase() === SUPERADMIN_SEED.email.toLowerCase());
+  if (idx === -1) {
+    users.unshift({ ...SUPERADMIN_SEED });
+  } else {
+    // Selalu sinkronkan role & approved superadmin
+    users[idx].role     = 'superadmin';
+    users[idx].approved = true;
+  }
+  return users;
+}
+
+// ---- API: Health -----------------------------------------------------------
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, time: new Date().toISOString(), version: '3.0.0' });
+});
+
+// ---- API: Users ------------------------------------------------------------
+
+// GET /api/users — kembalikan semua user
+app.get('/api/users', (req, res) => {
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  users = ensureSuperadmin(users);
+  writeJSON(USERS_FILE, users); // pastikan file ter-update dengan superadmin
+  res.json(users);
+});
+
+// POST /api/users — simpan seluruh array user (replace)
+app.post('/api/users', (req, res) => {
+  let users = req.body;
+  if (!Array.isArray(users)) {
+    return res.status(400).json({ error: 'Body harus berupa array user' });
+  }
+  users = ensureSuperadmin(users);
+  const ok = writeJSON(USERS_FILE, users);
+  if (ok) {
+    res.json({ success: true, count: users.length });
+  } else {
+    res.status(500).json({ error: 'Gagal menyimpan data user ke file' });
+  }
+});
+
+// PUT /api/users/:email — update satu user berdasarkan email
+app.put('/api/users/:email', (req, res) => {
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  const targetEmail = decodeURIComponent(req.params.email).toLowerCase();
+  const idx = users.findIndex(u => u.email.toLowerCase() === targetEmail);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'User tidak ditemukan' });
+  }
+  // Jangan izinkan mengubah email superadmin ke role lain
+  if (users[idx].role === 'superadmin') {
+    req.body.role     = 'superadmin';
+    req.body.approved = true;
+  }
+  users[idx] = { ...users[idx], ...req.body, email: users[idx].email };
+  const ok = writeJSON(USERS_FILE, users);
+  res.json(ok ? { success: true, user: users[idx] } : { error: 'Gagal menyimpan' });
+});
+
+// DELETE /api/users/:email — hapus satu user
+app.delete('/api/users/:email', (req, res) => {
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  const targetEmail = decodeURIComponent(req.params.email).toLowerCase();
+  // Jangan hapus superadmin
+  if (targetEmail === SUPERADMIN_SEED.email.toLowerCase()) {
+    return res.status(403).json({ error: 'Superadmin tidak bisa dihapus' });
+  }
+  const before = users.length;
+  users = users.filter(u => u.email.toLowerCase() !== targetEmail);
+  if (users.length === before) {
+    return res.status(404).json({ error: 'User tidak ditemukan' });
+  }
+  const ok = writeJSON(USERS_FILE, users);
+  res.json(ok ? { success: true } : { error: 'Gagal menyimpan' });
+});
+
+// POST /api/users/add — tambah satu user baru
+app.post('/api/users/add', (req, res) => {
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  const newUser = req.body;
+  if (!newUser || !newUser.email) {
+    return res.status(400).json({ error: 'Email user diperlukan' });
+  }
+  const exists = users.some(u => u.email.toLowerCase() === newUser.email.toLowerCase());
+  if (exists) {
+    return res.status(409).json({ error: 'Email sudah terdaftar' });
+  }
+  users.push(newUser);
+  const ok = writeJSON(USERS_FILE, users);
+  res.json(ok ? { success: true, user: newUser } : { error: 'Gagal menyimpan' });
+});
+
+// ---- API: Tasks ------------------------------------------------------------
+
+// GET /api/tasks — kembalikan semua task
+app.get('/api/tasks', (req, res) => {
+  const tasks = readJSON(TASKS_FILE, []);
+  res.json(tasks);
+});
+
+// POST /api/tasks — simpan seluruh array task (replace)
+app.post('/api/tasks', (req, res) => {
+  const tasks = req.body;
+  if (!Array.isArray(tasks)) {
+    return res.status(400).json({ error: 'Body harus berupa array task' });
+  }
+  const ok = writeJSON(TASKS_FILE, tasks);
+  if (ok) {
+    res.json({ success: true, count: tasks.length });
+  } else {
+    res.status(500).json({ error: 'Gagal menyimpan data task ke file' });
+  }
+});
+
+// ---- SPA fallback — semua route yang tidak dikenal kembali ke index.html ---
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// ---- Start Server ----------------------------------------------------------
+app.listen(PORT, () => {
+  console.log('');
+  console.log('╔═══════════════════════════════════════════════════╗');
+  console.log('║   ANTAM MRD-MRE Dashboard — File Server v3.0     ║');
+  console.log('╠═══════════════════════════════════════════════════╣');
+  console.log(`║   Server berjalan di: http://localhost:${PORT}        ║`);
+  console.log('║   Database disimpan di folder: data/              ║');
+  console.log('║   • data/users.json                               ║');
+  console.log('║   • data/tasks.json                               ║');
+  console.log('║                                                   ║');
+  console.log('║   Tekan Ctrl+C untuk menghentikan server          ║');
+  console.log('╚═══════════════════════════════════════════════════╝');
+  console.log('');
+
+  // Pastikan file database ada saat server start
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  users = ensureSuperadmin(users);
+  writeJSON(USERS_FILE, users);
+  readJSON(TASKS_FILE, []);
+  console.log(`[DB] Users loaded: ${users.length}`);
+});

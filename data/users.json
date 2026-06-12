@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Juki Sembada",
+    "email": "juki.sembada@antam.com",
+    "position": "Mine Strategic Senior Engineer 2",
+    "stream": "Bauksit",
+    "password": "bismillah",
+    "role": "superadmin",
+    "approved": true
+  },
+  {
+    "name": "Indra Kurniawan",
+    "email": "indra.kurniawan@antam.com",
+    "position": "Montir Sepeda",
+    "stream": "Emas",
+    "password": "indrak",
+    "role": "user",
+    "approved": true,
+    "createdAt": "2026-06-11T07:41:24.445Z"
+  }
+]
