@@ -188,6 +188,87 @@ app.post('/api/tasks', (req, res) => {
   }
 });
 
+
+// ---- API: AI Chat (Gemini Proxy) -------------------------------------------
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+
+// ⬇️ PASTE API KEY GEMINI ANDA DI SINI (antara tanda kutip) ⬇️
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AQ.Ab8RN6L_u2crda76op1hkiJMCM7IQ-oy_qlKpP_v8hjoH7QFNg';
+
+app.post('/api/ai-chat', async (req, res) => {
+  if (!GEMINI_API_KEY) {
+    return res.status(500).json({
+      error: 'GEMINI_API_KEY belum dikonfigurasi. Jalankan server dengan: set GEMINI_API_KEY=your_key && node server.js'
+    });
+  }
+
+  try {
+    const { message, context, history, image } = req.body;
+    if (!message && !image) {
+      return res.status(400).json({ error: 'Pesan atau gambar diperlukan' });
+    }
+
+    const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+
+    // System instruction for the AI
+    const systemInstruction = `Kamu adalah Asisten AI untuk Dashboard Pekerjaan MRD-MRE PT ANTAM Tbk.
+Tugasmu adalah menganalisis data dashboard pekerjaan pertambangan.
+
+ATURAN:
+- Jawab dalam Bahasa Indonesia yang profesional dan ringkas
+- Berikan analisis berbasis data yang tersedia
+- Gunakan format markdown sederhana (bold, list, dll)
+- Jika ada gambar, analisis gambar tersebut dalam konteks dashboard pertambangan ANTAM
+- Jika data tidak cukup, sampaikan keterbatasan dan berikan saran
+- Sertakan angka dan statistik spesifik dari data
+- Jangan mengarang data yang tidak ada
+
+${context || ''}`;
+
+    // Build message parts
+    const parts = [];
+
+    // Add conversation history context
+    if (history && history.length > 0) {
+      const historyText = history.map(h => `${h.role === 'user' ? 'User' : 'AI'}: ${h.text}`).join('\n');
+      parts.push({ text: `Riwayat percakapan sebelumnya:\n${historyText}\n\nPertanyaan terbaru:` });
+    }
+
+    parts.push({ text: message || 'Analisis gambar ini.' });
+
+    // Add image if provided
+    if (image) {
+      const base64Match = image.match(/^data:image\/(.*?);base64,(.*)$/);
+      if (base64Match) {
+        parts.push({
+          inlineData: {
+            mimeType: `image/${base64Match[1]}`,
+            data: base64Match[2]
+          }
+        });
+      }
+    }
+
+    // Choose model based on whether image is present
+    const modelName = image ? 'gemini-2.5-flash' : 'gemini-2.5-flash';
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      systemInstruction: systemInstruction
+    });
+
+    const result = await model.generateContent(parts);
+    const response = result.response;
+    const text = response.text();
+
+    res.json({ reply: text });
+  } catch (err) {
+    console.error('[AI ERROR]', err.message);
+    res.status(500).json({
+      error: 'Gagal memproses permintaan AI: ' + err.message
+    });
+  }
+});
+
 // ---- SPA fallback — semua route yang tidak dikenal kembali ke index.html ---
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));

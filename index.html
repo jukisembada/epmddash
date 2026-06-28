@@ -13,6 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="ai-assistant.css" />
 </head>
 
 <body>
@@ -212,7 +213,8 @@
           <span class="nav-icon">🛡️</span>
           <span class="nav-label">Backup &amp; Restore</span>
         </a>
-        <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-user-management" onclick="showUserManagement(this)">
+        <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-user-management"
+          onclick="showUserManagement(this)">
           <span class="nav-icon">👥</span>
           <span class="nav-label">Kelola User</span>
         </a>
@@ -630,7 +632,8 @@
             <h2 class="section-title">Kelola & Hapus Pekerjaan</h2>
             <p class="section-subtitle">Daftar seluruh pekerjaan sistem (Mode Admin)</p>
           </div>
-          <button class="btn-danger" id="btn-clear-all-tasks" style="padding: 8px 16px; font-size: 0.85rem;" onclick="clearAllTasksConfirm()">⚠️
+          <button class="btn-danger" id="btn-clear-all-tasks" style="padding: 8px 16px; font-size: 0.85rem;"
+            onclick="clearAllTasksConfirm()">⚠️
             Kosongkan Semua Pekerjaan</button>
         </div>
 
@@ -836,9 +839,11 @@
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <div class="input-wrap" style="flex:1;min-width:200px;">
               <span class="input-icon">🔍</span>
-              <input type="text" id="um-search" class="form-input" placeholder="Cari nama, email, atau jabatan..." oninput="renderUserManagement()" />
+              <input type="text" id="um-search" class="form-input" placeholder="Cari nama, email, atau jabatan..."
+                oninput="renderUserManagement()" />
             </div>
-            <select id="um-filter-stream" class="form-input form-select" onchange="renderUserManagement()" style="width:180px;">
+            <select id="um-filter-stream" class="form-input form-select" onchange="renderUserManagement()"
+              style="width:180px;">
               <option value="">Semua Stream</option>
               <option value="Nikel">🔩 Nikel</option>
               <option value="Emas">✨ Emas</option>
@@ -994,12 +999,14 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="ai-assistant.js"></script>
 
   <!-- ===== MODAL: TAMBAH / EDIT USER ===== -->
   <div id="um-modal" class="modal-overlay hidden" onclick="closeUmModalOutside(event)">
     <div class="modal-box" style="max-width:600px;">
       <button class="modal-close" onclick="closeUmModal()">✕</button>
-      <h2 id="um-modal-title" style="margin:0 0 20px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">➕ Tambah User Baru</h2>
+      <h2 id="um-modal-title" style="margin:0 0 20px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">➕
+        Tambah User Baru</h2>
       <form id="um-form" onsubmit="handleUmSubmit(event)">
         <div class="form-row">
           <div class="form-group">
@@ -1028,16 +1035,20 @@
           <label class="form-label">Stream <span class="required">*</span></label>
           <div class="stream-selector" id="um-stream-selector">
             <div class="stream-option nikel-opt" data-stream="Nikel" onclick="selectUmStream(this)">
-              <div class="stream-opt-icon">🔩</div><div class="stream-opt-name">Nikel</div>
+              <div class="stream-opt-icon">🔩</div>
+              <div class="stream-opt-name">Nikel</div>
             </div>
             <div class="stream-option emas-opt" data-stream="Emas" onclick="selectUmStream(this)">
-              <div class="stream-opt-icon">✨</div><div class="stream-opt-name">Emas</div>
+              <div class="stream-opt-icon">✨</div>
+              <div class="stream-opt-name">Emas</div>
             </div>
             <div class="stream-option bauksit-opt" data-stream="Bauksit" onclick="selectUmStream(this)">
-              <div class="stream-opt-icon">🪨</div><div class="stream-opt-name">Bauksit</div>
+              <div class="stream-opt-icon">🪨</div>
+              <div class="stream-opt-name">Bauksit</div>
             </div>
             <div class="stream-option geoteknik-opt" data-stream="Geoteknik" onclick="selectUmStream(this)">
-              <div class="stream-opt-icon">⛰️</div><div class="stream-opt-name">Geoteknik</div>
+              <div class="stream-opt-icon">⛰️</div>
+              <div class="stream-opt-name">Geoteknik</div>
             </div>
           </div>
           <input type="hidden" id="um-stream" />
@@ -1059,7 +1070,8 @@
           </div>
         </div>
         <div class="form-group" id="um-password-row">
-          <label class="form-label">Password <span id="um-pass-hint" class="label-hint">(kosongkan jika tidak ingin mengubah)</span></label>
+          <label class="form-label">Password <span id="um-pass-hint" class="label-hint">(kosongkan jika tidak ingin
+              mengubah)</span></label>
           <div class="input-wrap">
             <span class="input-icon">🔒</span>
             <input type="password" id="um-password" class="form-input" placeholder="Min. 6 karakter" minlength="6" />
