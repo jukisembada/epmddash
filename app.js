@@ -16,9 +16,9 @@ const initialUsers = [{
 
 // App State Management
 let db = {
-  users:       [],
-  tasks:       [],
-  currentUser: JSON.parse(sessionStorage.getItem('antam_current_user')) || null
+  users: [],
+  tasks: [],
+  currentUser: JSON.parse(localStorage.getItem('antam_current_user')) || null
 };
 
 // ==========================================================================
@@ -28,7 +28,7 @@ let db = {
 async function apiGet(endpoint, lsKey, fallback) {
   if (!SERVER_MODE) return JSON.parse(localStorage.getItem(lsKey)) || fallback;
   try {
-    const r = await fetch(endpoint);
+    const r = await fetch(endpoint, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } catch (e) {
@@ -42,9 +42,9 @@ async function apiPost(endpoint, data, lsKey) {
   if (!SERVER_MODE) return true;
   try {
     const r = await fetch(endpoint, {
-      method : 'POST',
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body   : JSON.stringify(data)
+      body: JSON.stringify(data)
     });
     return r.ok;
   } catch (e) {
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     db.users.unshift({ ...initialUsers[0] });
     await saveUsersToServer(db.users);
   } else {
-    db.users[saIdx].role     = 'superadmin';
+    db.users[saIdx].role = 'superadmin';
     db.users[saIdx].approved = true;
   }
 
@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const still = db.users.find(u => u.email.toLowerCase() === db.currentUser.email.toLowerCase());
     if (!still) {
       db.currentUser = null;
-      sessionStorage.removeItem('antam_current_user');
+      localStorage.removeItem('antam_current_user');
     }
   }
 
@@ -103,6 +103,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const connected = await checkServerStatus();
   updateServerStatusIndicator(connected);
 
+  // Initialize realtime data version baseline
+  await initRealtimeVersion();
+
   // Initialize view
   initAppView();
 });
@@ -110,16 +113,146 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Helper saving — mirror localStorage + tulis ke server untuk users/tasks
 function saveToStorage(key, data) {
   localStorage.setItem('antam_' + key, JSON.stringify(data));
-  if (key === 'users')            saveUsersToServer(data);
-  else if (key === 'tasks')       saveTasksToServer(data);
-  else if (key === 'current_user') sessionStorage.setItem('antam_current_user', JSON.stringify(data));
+  if (key === 'users') {
+    saveUsersToServer(data).then(() => syncDataVersion());
+  } else if (key === 'tasks') {
+    saveTasksToServer(data).then(() => syncDataVersion());
+  } else if (key === 'current_user') {
+    localStorage.setItem('antam_current_user', JSON.stringify(data));
+  }
+}
+
+// Re-sync version after our own write so polling doesn't re-fetch our changes
+async function syncDataVersion() {
+  if (!SERVER_MODE) return;
+  try {
+    const r = await fetch('/api/data-version', { cache: 'no-store' });
+    if (r.ok) {
+      const { version } = await r.json();
+      _lastDataVersion = version;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// ==========================================================================
+// REALTIME DATA SYNC — Polling system for live dashboard updates
+// ==========================================================================
+
+let _lastDataVersion = 0;       // track server data version
+let _realtimeInterval = null;   // polling interval ID
+const REALTIME_POLL_MS = 3000;  // poll every 3 seconds
+
+/**
+ * Start realtime polling — checks /api/data-version periodically.
+ * If the version has changed, re-fetch all data and re-render active views.
+ */
+function startRealtimeSync() {
+  if (!SERVER_MODE) return; // no polling in file:// mode
+  if (_realtimeInterval) clearInterval(_realtimeInterval);
+
+  _realtimeInterval = setInterval(async () => {
+    try {
+      const r = await fetch('/api/data-version', { cache: 'no-store' });
+      if (!r.ok) return;
+      const { version } = await r.json();
+
+      // If version changed (and we have a baseline), refresh data
+      if (_lastDataVersion && version !== _lastDataVersion) {
+        console.log('[Realtime] Data changed — refreshing...');
+        await refreshDataFromServer();
+      }
+      _lastDataVersion = version;
+    } catch (e) {
+      // Server unreachable — silently skip this cycle
+    }
+  }, REALTIME_POLL_MS);
+}
+
+/**
+ * Stop realtime polling (called on logout or page unload).
+ */
+function stopRealtimeSync() {
+  if (_realtimeInterval) {
+    clearInterval(_realtimeInterval);
+    _realtimeInterval = null;
+  }
+}
+
+/**
+ * Fetch fresh data from server and re-render all active views.
+ */
+async function refreshDataFromServer() {
+  const newTasks = await apiGet('/api/tasks', 'antam_tasks', []);
+  const newUsers = await apiGet('/api/users', 'antam_users', [...initialUsers]);
+
+  // Update in-memory database
+  db.tasks = newTasks;
+  db.users = newUsers;
+
+  // Also update localStorage mirrors
+  localStorage.setItem('antam_tasks', JSON.stringify(newTasks));
+  localStorage.setItem('antam_users', JSON.stringify(newUsers));
+
+  // Re-render whatever section is currently active
+  refreshActiveView();
+}
+
+/**
+ * Determine the currently active section and re-render it.
+ * Also always re-render dashboard stats/sidebar counts since they're global.
+ */
+function refreshActiveView() {
+  // Always update dashboard stats and sidebar counts
+  renderDashboard();
+
+  // Detect active section and re-render it
+  const activeSection = document.querySelector('.section.active');
+  if (!activeSection) return;
+
+  const sectionId = activeSection.id;
+
+  if (sectionId === 'section-my-tasks') {
+    renderMyTasks();
+  } else if (sectionId === 'section-manage-tasks') {
+    renderManageTasks();
+  } else if (sectionId === 'section-pic-list') {
+    renderPicList();
+  } else if (sectionId === 'section-stream-filter') {
+    // Re-render the currently viewed stream
+    const titleEl = document.getElementById('stream-filter-title');
+    if (titleEl) {
+      const streamName = titleEl.textContent.replace('Stream ', '');
+      renderStreamFilteredList(streamName);
+    }
+  } else if (sectionId === 'section-backup') {
+    renderBackupSection();
+  } else if (sectionId === 'section-user-management') {
+    renderUserManagement();
+  }
+  // section-dashboard is already handled by renderDashboard() above
+  // section-add-task doesn't need re-rendering (user is filling a form)
+}
+
+/**
+ * Initialize the realtime data version baseline.
+ * Called once after initial data load.
+ */
+async function initRealtimeVersion() {
+  if (!SERVER_MODE) return;
+  try {
+    const r = await fetch('/api/data-version', { cache: 'no-store' });
+    if (r.ok) {
+      const { version } = await r.json();
+      _lastDataVersion = version;
+    }
+  } catch (e) { /* ignore */ }
 }
 
 function updateServerStatusIndicator(connected) {
-  const dot  = document.getElementById('server-status-dot');
+  const dot = document.getElementById('server-status-dot');
   const text = document.getElementById('server-status-text');
   if (!dot || !text) return;
-  dot.className    = 'server-dot ' + (connected ? 'connected' : 'offline');
+  dot.className = 'server-dot ' + (connected ? 'connected' : 'offline');
   text.textContent = connected ? 'File Server' : 'Mode Lokal';
 }
 
@@ -185,14 +318,14 @@ function showAppPage() {
     sidebarAvatar.classList.add("superadmin-avatar");
     topbarAvatar.classList.add("superadmin-avatar");
     // Show superadmin-only nav items
-    document.querySelectorAll(".nav-item-superadmin").forEach(function(el) { el.classList.remove("hidden"); });
+    document.querySelectorAll(".nav-item-superadmin").forEach(function (el) { el.classList.remove("hidden"); });
   } else {
     topbarBadge.classList.add("hidden");
     sidebarBadge.classList.add("hidden");
     sidebarAvatar.classList.remove("superadmin-avatar");
     topbarAvatar.classList.remove("superadmin-avatar");
     // Hide superadmin-only nav items
-    document.querySelectorAll(".nav-item-superadmin").forEach(function(el) { el.classList.add("hidden"); });
+    document.querySelectorAll(".nav-item-superadmin").forEach(function (el) { el.classList.add("hidden"); });
   }
 
   // Pre-fill stream in add-task form
@@ -201,6 +334,9 @@ function showAppPage() {
   // Render content
   renderDashboard();
   showSection("dashboard", document.getElementById("nav-dashboard"));
+
+  // Start realtime data sync polling
+  startRealtimeSync();
 }
 
 // ==========================================================================
@@ -351,8 +487,9 @@ function handleRegister(e) {
 
 
 function handleLogout() {
+  stopRealtimeSync(); // Stop realtime polling on logout
   db.currentUser = null;
-  sessionStorage.removeItem('antam_current_user');
+  localStorage.removeItem('antam_current_user');
   showToast('Anda telah keluar dari sistem.', 'normal');
   showAuthPage();
 
@@ -1576,7 +1713,7 @@ function recordBackupEntry(isAuto, taskCount) {
 
 function generateBackupFilename(dateObj) {
   var d = dateObj;
-  var pad = function(n) { return String(n).padStart(2, '0'); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
   return 'ANTAM-MRD-MRE-Backup_' +
     d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' +
     pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
@@ -1644,7 +1781,7 @@ function startAutoBackupScheduler() {
   if (backupSchedulerInterval) clearInterval(backupSchedulerInterval);
 
   // Run every 30 seconds for precision
-  backupSchedulerInterval = setInterval(function() {
+  backupSchedulerInterval = setInterval(function () {
     var now = new Date();
     var hours = now.getHours();
     var mins = now.getMinutes();
@@ -1692,7 +1829,7 @@ function startBackupCountdown() {
     var mins = Math.floor((totalSecs % 3600) / 60);
     var secs = totalSecs % 60;
 
-    var pad = function(n) { return String(n).padStart(2, '0'); };
+    var pad = function (n) { return String(n).padStart(2, '0'); };
 
     var hEl = document.getElementById('countdown-hours');
     var mEl = document.getElementById('countdown-mins');
@@ -1755,7 +1892,7 @@ function renderBackupHistory() {
     return;
   }
 
-  container.innerHTML = history.map(function(entry, idx) {
+  container.innerHTML = history.map(function (entry, idx) {
     var d = new Date(entry.time);
     var timeStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) +
       ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
@@ -1793,7 +1930,7 @@ function handleRestoreFileSelect(event) {
   }
 
   var reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     try {
       var parsed = JSON.parse(e.target.result);
       // Validate basic structure
@@ -1855,12 +1992,12 @@ function confirmRestoreData() {
   // Optionally restore users (keep current superadmin intact)
   if (pendingRestoreData.users && Array.isArray(pendingRestoreData.users)) {
     // Merge: keep current superadmin record, restore all other users from backup
-    var restoredUsers = pendingRestoreData.users.filter(function(u) {
+    var restoredUsers = pendingRestoreData.users.filter(function (u) {
       return u.email.toLowerCase() !== SUPERADMIN_EMAIL.toLowerCase();
     });
-    var superadminRecord = db.users.find(function(u) {
+    var superadminRecord = db.users.find(function (u) {
       return u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase();
-    }) || initialUsers.find(function(u) {
+    }) || initialUsers.find(function (u) {
       return u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase();
     });
     db.users = [superadminRecord].concat(restoredUsers);
@@ -1886,7 +2023,7 @@ function confirmRestoreData() {
 }
 
 // Start scheduler once app loads
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   startAutoBackupScheduler();
 });
 
@@ -1914,7 +2051,7 @@ function renderUserManagement() {
   const body = document.getElementById('um-table-body');
   if (!body) return;
 
-  const searchVal    = (document.getElementById('um-search')?.value || '').toLowerCase().trim();
+  const searchVal = (document.getElementById('um-search')?.value || '').toLowerCase().trim();
   const streamFilter = document.getElementById('um-filter-stream')?.value || '';
 
   let users = db.users.filter(u => {
@@ -1933,17 +2070,17 @@ function renderUserManagement() {
 
   body.innerHTML = '';
   users.forEach(u => {
-    const initials   = u.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    const streamCls  = u.stream.toLowerCase() + '-tag';
-    const roleBadge  = u.role === 'superadmin'
+    const initials = u.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    const streamCls = u.stream.toLowerCase() + '-tag';
+    const roleBadge = u.role === 'superadmin'
       ? '<span style="background:rgba(251,191,36,0.15);color:#fbbf24;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700;">⚡ Superadmin</span>'
       : '<span style="background:rgba(148,163,184,0.12);color:var(--text-secondary);padding:2px 8px;border-radius:4px;font-size:0.72rem;">👤 User</span>';
     const approvedBadge = u.approved
       ? '<span style="background:rgba(52,211,153,0.12);color:#34d399;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:600;">✅ Aktif</span>'
       : '<span style="background:rgba(245,158,11,0.12);color:#f59e0b;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:600;">⏳ Pending</span>';
-    const isSA     = u.role === 'superadmin';
-    const editBtn  = '<button class="btn-table-edit" onclick="openEditUserModal(\'' + escapeHTML(u.email) + '\')">✏️ Edit</button>';
-    const delBtn   = isSA
+    const isSA = u.role === 'superadmin';
+    const editBtn = '<button class="btn-table-edit" onclick="openEditUserModal(\'' + escapeHTML(u.email) + '\')">✏️ Edit</button>';
+    const delBtn = isSA
       ? '<button class="btn-table-delete" disabled style="opacity:0.3;cursor:not-allowed;" title="Superadmin tidak bisa dihapus">🔒</button>'
       : '<button class="btn-table-delete" onclick="askDeletePic(\'' + escapeHTML(u.email) + '\')">🗑️ Hapus</button>';
     const approveBtn = (!u.approved && !isSA)
@@ -1953,9 +2090,9 @@ function renderUserManagement() {
     const tr = document.createElement('tr');
     tr.innerHTML =
       '<td><div style="display:flex;align-items:center;gap:10px;">' +
-        '<div class="pic-avatar-lg" style="background:var(--color-antam);color:#0b0f19;">' + initials + '</div>' +
-        '<div><div style="font-weight:600;font-size:0.9rem;">' + escapeHTML(u.name) + '</div>' +
-        '<div style="font-size:0.77rem;color:var(--text-muted);">' + escapeHTML(u.email) + '</div></div>' +
+      '<div class="pic-avatar-lg" style="background:var(--color-antam);color:#0b0f19;">' + initials + '</div>' +
+      '<div><div style="font-weight:600;font-size:0.9rem;">' + escapeHTML(u.name) + '</div>' +
+      '<div style="font-size:0.77rem;color:var(--text-muted);">' + escapeHTML(u.email) + '</div></div>' +
       '</div></td>' +
       '<td>' + roleBadge + '</td>' +
       '<td><span class="user-stream-tag ' + streamCls + '">' + u.stream + '</span></td>' +
@@ -1970,7 +2107,7 @@ function renderUserManagement() {
 // ---- TAMBAH USER (oleh superadmin) ----------------------------------------
 function openAddUserModal() {
   editingUserEmail = null;
-  document.getElementById('um-modal-title').textContent    = '➕ Tambah User Baru';
+  document.getElementById('um-modal-title').textContent = '➕ Tambah User Baru';
   document.getElementById('um-modal-submit-label').textContent = 'Simpan User';
   document.getElementById('um-form').reset();
   document.getElementById('um-email').disabled = false;
@@ -1989,16 +2126,16 @@ function openEditUserModal(email) {
   if (!user) return;
 
   editingUserEmail = user.email;
-  document.getElementById('um-modal-title').textContent    = '✏️ Edit User';
+  document.getElementById('um-modal-title').textContent = '✏️ Edit User';
   document.getElementById('um-modal-submit-label').textContent = 'Perbarui User';
   document.getElementById('um-modal-error').classList.add('hidden');
 
   // Isi form
-  document.getElementById('um-name').value     = user.name;
+  document.getElementById('um-name').value = user.name;
   document.getElementById('um-position').value = user.position;
-  document.getElementById('um-email').value    = user.email;
+  document.getElementById('um-email').value = user.email;
   document.getElementById('um-email').disabled = true; // email tidak boleh diubah
-  document.getElementById('um-role').value     = user.role || 'user';
+  document.getElementById('um-role').value = user.role || 'user';
   document.getElementById('um-approved').value = user.approved ? '1' : '0';
   document.getElementById('um-password').value = '';
   document.getElementById('um-password-row').style.display = ''; // tampilkan (opsional saat edit)
@@ -2029,13 +2166,13 @@ function selectUmStream(el) {
 
 async function handleUmSubmit(e) {
   e.preventDefault();
-  const errDiv  = document.getElementById('um-modal-error');
-  const name    = document.getElementById('um-name').value.trim();
-  const pos     = document.getElementById('um-position').value.trim();
-  const email   = document.getElementById('um-email').value.trim().toLowerCase();
-  const stream  = document.getElementById('um-stream').value;
-  const pass    = document.getElementById('um-password').value;
-  const role    = document.getElementById('um-role').value;
+  const errDiv = document.getElementById('um-modal-error');
+  const name = document.getElementById('um-name').value.trim();
+  const pos = document.getElementById('um-position').value.trim();
+  const email = document.getElementById('um-email').value.trim().toLowerCase();
+  const stream = document.getElementById('um-stream').value;
+  const pass = document.getElementById('um-password').value;
+  const role = document.getElementById('um-role').value;
   const approved = document.getElementById('um-approved').value === '1';
 
   if (!email.endsWith('@antam.com')) {
@@ -2051,10 +2188,10 @@ async function handleUmSubmit(e) {
     // ---- MODE EDIT ----
     const idx = db.users.findIndex(u => u.email.toLowerCase() === editingUserEmail.toLowerCase());
     if (idx === -1) return;
-    db.users[idx].name     = name;
+    db.users[idx].name = name;
     db.users[idx].position = pos;
-    db.users[idx].stream   = stream;
-    db.users[idx].role     = role;
+    db.users[idx].stream = stream;
+    db.users[idx].role = role;
     db.users[idx].approved = approved;
     if (pass) db.users[idx].password = pass; // update password hanya jika diisi
     await saveUsersToServer(db.users);
@@ -2080,3 +2217,4 @@ async function handleUmSubmit(e) {
   renderUserManagement();
   renderPicList(); // refresh daftar PIC juga
 }
+

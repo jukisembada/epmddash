@@ -6,20 +6,31 @@
 // ==========================================================================
 
 const express = require('express');
-const fs      = require('fs');
-const path    = require('path');
+const fs = require('fs');
+const path = require('path');
 
-const app  = express();
+const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ---- Paths ----------------------------------------------------------------
-const DATA_DIR   = path.join(__dirname, 'data');
+const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
+
+// ---- Data Version — increments on every write for realtime polling --------
+let dataVersion = Date.now();
 
 // ---- Middleware ------------------------------------------------------------
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname));   // sajikan index.html, app.js, style.css, assets/
+
+// Disable caching for all API routes — penting untuk realtime polling lintas tab
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  next();
+});
 
 // ---- Helpers ---------------------------------------------------------------
 function readJSON(filePath, defaultVal) {
@@ -38,6 +49,7 @@ function writeJSON(filePath, data) {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    dataVersion = Date.now(); // bump version on every write
     return true;
   } catch (e) {
     console.error('[DB ERROR] Cannot write', filePath, e.message);
@@ -47,12 +59,12 @@ function writeJSON(filePath, data) {
 
 // Superadmin seed — pastikan superadmin selalu ada
 const SUPERADMIN_SEED = {
-  name:     'Juki Sembada',
-  email:    'juki.sembada@antam.com',
+  name: 'Juki Sembada',
+  email: 'juki.sembada@antam.com',
   position: 'Mine Strategic Senior Engineer 2',
-  stream:   'Bauksit',
+  stream: 'Bauksit',
   password: 'bismillah',
-  role:     'superadmin',
+  role: 'superadmin',
   approved: true
 };
 
@@ -62,7 +74,7 @@ function ensureSuperadmin(users) {
     users.unshift({ ...SUPERADMIN_SEED });
   } else {
     // Selalu sinkronkan role & approved superadmin
-    users[idx].role     = 'superadmin';
+    users[idx].role = 'superadmin';
     users[idx].approved = true;
   }
   return users;
@@ -71,6 +83,11 @@ function ensureSuperadmin(users) {
 // ---- API: Health -----------------------------------------------------------
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, time: new Date().toISOString(), version: '3.0.0' });
+});
+
+// ---- API: Data Version — lightweight polling endpoint --------------------
+app.get('/api/data-version', (req, res) => {
+  res.json({ version: dataVersion });
 });
 
 // ---- API: Users ------------------------------------------------------------
@@ -108,7 +125,7 @@ app.put('/api/users/:email', (req, res) => {
   }
   // Jangan izinkan mengubah email superadmin ke role lain
   if (users[idx].role === 'superadmin') {
-    req.body.role     = 'superadmin';
+    req.body.role = 'superadmin';
     req.body.approved = true;
   }
   users[idx] = { ...users[idx], ...req.body, email: users[idx].email };

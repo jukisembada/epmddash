@@ -17,5 +17,13 @@
     "role": "user",
     "approved": true,
     "createdAt": "2026-06-11T07:41:24.445Z"
+  },
+  {
+    "name": "b",
+    "position": "b",
+    "email": "b@antam.com",
+    "stream": "Emas",
+    "password": "123456",
+    "approved": true
   }
 ]
