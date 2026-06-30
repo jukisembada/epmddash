@@ -98,21 +98,47 @@ const AI_ASSISTANT = (() => {
 
     await initLipsync();
 
+    const synth = window.speechSynthesis;
+    let voices = synth.getVoices();
+    
+    // Fallback: wait briefly if voices are not yet loaded
+    if (voices.length === 0) {
+      await new Promise(res => {
+        synth.onvoiceschanged = () => { res(); };
+        setTimeout(res, 500); // timeout after 500ms
+      });
+      voices = synth.getVoices();
+    }
+
     // Use Web Speech API SpeechSynthesis with MediaStream workaround for lipsync
     return new Promise((resolve) => {
-      const synth = window.speechSynthesis;
       synth.cancel();
       const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = 'id-ID';
       utter.rate = 1.0;
       utter.pitch = 1.0; // Reverted to male/default pitch
 
-      // Try to get Indonesian voice robustly
-      const voices = synth.getVoices();
-      const idVoice = voices.find(v =>
-        v.lang.replace('_', '-').toLowerCase().startsWith('id') ||
-        v.name.toLowerCase().includes('indonesia')
+      // 1. Prioritize Male Indonesian Voice (e.g., Microsoft Andika, or names with 'male')
+      let idVoice = voices.find(v =>
+        (v.lang.replace('_', '-').toLowerCase().startsWith('id') || v.name.toLowerCase().includes('indonesia')) &&
+        (v.name.toLowerCase().includes('andika') || v.name.toLowerCase().includes('male'))
       );
+
+      // 2. Fallback: Any Indonesian voice that is NOT female (avoid Microsoft Gadis)
+      if (!idVoice) {
+        idVoice = voices.find(v =>
+          (v.lang.replace('_', '-').toLowerCase().startsWith('id') || v.name.toLowerCase().includes('indonesia')) &&
+          !(v.name.toLowerCase().includes('gadis') || v.name.toLowerCase().includes('female'))
+        );
+      }
+
+      // 3. Fallback: Any Indonesian voice
+      if (!idVoice) {
+        idVoice = voices.find(v =>
+          v.lang.replace('_', '-').toLowerCase().startsWith('id') || v.name.toLowerCase().includes('indonesia')
+        );
+      }
+
       if (idVoice) utter.voice = idVoice;
 
       // Fallback: use SpeechSynthesis boundary events for lipsync
@@ -392,6 +418,10 @@ const AI_ASSISTANT = (() => {
     wakeRecognition.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'audio-capture') {
         isWakeListening = false;
+        console.error('Wake Word Error: Microphone access is blocked by browser or MS Teams (Iframe/Manifest issue).', e.error);
+        if (typeof showToast === 'function') {
+           showToast('Izin mikrofon diblokir. Wake Word DARO dinonaktifkan.', 'warning');
+        }
       }
     };
 
