@@ -15,8 +15,11 @@ const AI_ASSISTANT = (() => {
   let isSpeaking = false;
   let currentViseme = 0;
   let animFrameId = null;
+  let wakeRecognition = null;
+  let isWakeListening = false;
+  let isWakeWordRunning = false;
 
-  const MASCOT_IMG = 'assets/AI/Chatbot_AI.png';
+  const MASCOT_IMG = 'assets/AI/DARO AI.png';
 
   // SVG mouth shapes mapped to viseme intensity (0-1)
   const MOUTH_SHAPES = {
@@ -33,6 +36,7 @@ const AI_ASSISTANT = (() => {
     renderFloatingButton();
     renderChatPanel();
     setupSpeechRecognition();
+    setupWakeWordDetection();
     loadHistory();
     setup3DMascots();
     startLipsyncLoop();
@@ -101,12 +105,12 @@ const AI_ASSISTANT = (() => {
       const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = 'id-ID';
       utter.rate = 1.0;
-      utter.pitch = 0.9;
+      utter.pitch = 1.0; // Reverted to male/default pitch
 
       // Try to get Indonesian voice robustly
       const voices = synth.getVoices();
-      const idVoice = voices.find(v => 
-        v.lang.replace('_', '-').toLowerCase().startsWith('id') || 
+      const idVoice = voices.find(v =>
+        v.lang.replace('_', '-').toLowerCase().startsWith('id') ||
         v.name.toLowerCase().includes('indonesia')
       );
       if (idVoice) utter.voice = idVoice;
@@ -238,11 +242,11 @@ const AI_ASSISTANT = (() => {
     btn.id = 'ai-fab';
     btn.className = 'ai-fab';
     btn.innerHTML = `<div id="ai-mascot-fab" class="mascot-3d-container mascot-fab-size">
-        <img src="${MASCOT_IMG}" alt="Mr. Safe" class="mascot-3d-img" draggable="false" />
+        <img src="${MASCOT_IMG}" alt="DARO" class="mascot-3d-img" draggable="false" />
         ${getMouthSVG('mouth-fab')}
       </div><span class="ai-fab-pulse"></span><div class="ai-fab-glow-ring"></div>`;
     btn.onclick = togglePanel;
-    btn.title = 'Mr. Safe - Asisten AI Dashboard';
+    btn.title = 'DARO - Asisten AI Dashboard';
     document.body.appendChild(btn);
   }
 
@@ -250,13 +254,13 @@ const AI_ASSISTANT = (() => {
     return `<div class="ai-welcome">
         <div class="ai-welcome-icon-container">
           <div id="ai-mascot-welcome" class="mascot-3d-container mascot-welcome-size">
-            <img src="${MASCOT_IMG}" alt="Mr. Safe" class="mascot-3d-img" draggable="false" />
+            <img src="${MASCOT_IMG}" alt="DARO" class="mascot-3d-img" draggable="false" />
             ${getMouthSVG('mouth-welcome')}
             <div class="mascot-shadow"></div>
           </div>
         </div>
-        <h3>Halo! Saya Mr. Safe</h3>
-        <p>Saya adalah asisten keselamatan & analisis data ANTAM Supersafe.<br>Tanyakan data dashboard pertambangan kepada saya.</p>
+        <h3>Halo! Saya DARO</h3>
+        <p>Saya adalah Asisten AI anda.<br>Data atau laporan apa yang ingin anda analisis hari ini?</p>
         <div class="ai-suggestions">
           <button class="ai-suggest-btn" onclick="AI_ASSISTANT.sendSuggestion('Berapa total pekerjaan per stream?')">📊 Total pekerjaan per stream</button>
           <button class="ai-suggest-btn" onclick="AI_ASSISTANT.sendSuggestion('Pekerjaan mana yang prioritas tinggi?')">⚠️ Pekerjaan prioritas tinggi</button>
@@ -275,12 +279,12 @@ const AI_ASSISTANT = (() => {
         <div class="ai-panel-brand">
           <div class="ai-avatar-ring">
             <div id="ai-mascot-header" class="mascot-3d-container mascot-header-size">
-              <img src="${MASCOT_IMG}" alt="Mr. Safe" class="mascot-3d-img" draggable="false" />
+              <img src="${MASCOT_IMG}" alt="DARO" class="mascot-3d-img" draggable="false" />
               ${getMouthSVG('mouth-header')}
             </div>
           </div>
           <div>
-            <div class="ai-panel-title">Mr. Safe - ANTAM Supersafe</div>
+            <div class="ai-panel-title">DARO</div>
             <div class="ai-panel-sub">Asisten AI Data Dashboard</div>
           </div>
         </div>
@@ -354,10 +358,59 @@ const AI_ASSISTANT = (() => {
       for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
       const input = el('ai-text-input');
       if (input) input.value = transcript;
-      if (event.results[event.resultIndex].isFinal) { stopRecording(); sendMessage(); }
+      if (event.results[event.resultIndex].isFinal) { stopRecording(); sendMessage(true); }
     };
     recognition.onerror = () => stopRecording();
     recognition.onend = () => stopRecording();
+  }
+
+  function setupWakeWordDetection() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    wakeRecognition = new SR();
+    wakeRecognition.lang = 'id-ID';
+    wakeRecognition.continuous = true;
+    wakeRecognition.interimResults = true;
+
+    wakeRecognition.onstart = () => { isWakeWordRunning = true; };
+    wakeRecognition.onend = () => {
+      isWakeWordRunning = false;
+      if (isWakeListening && !isRecording) {
+        setTimeout(() => { try { wakeRecognition.start(); } catch (e) { } }, 300);
+      }
+    };
+    wakeRecognition.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'audio-capture') {
+        isWakeListening = false;
+      }
+    };
+
+    wakeRecognition.onresult = (event) => {
+      if (isRecording) return;
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript.toLowerCase();
+      }
+
+      // Merespons jika dipanggil "DARO" atau kalimat apapun yang mengandung "DARO" (juga mendeteksi "dara" atau "daru" jika salah dengar)
+      if (transcript.includes('daro') || transcript.includes('dara') || transcript.includes('daru')) {
+        wakeRecognition.stop();
+        if (!isOpen) togglePanel();
+
+        stopSpeaking();
+        addMessage('assistant', 'Ya, ada yang bisa saya bantu? Silakan bicara.');
+        if (ttsEnabled) {
+          speakText('Ya, ada yang bisa saya bantu? Silakan bicara.').then(() => {
+            if (!isRecording) startRecording();
+          });
+        } else {
+          startRecording();
+        }
+      }
+    };
+
+    isWakeListening = true;
+    setTimeout(() => { try { wakeRecognition.start(); } catch (e) { } }, 1000);
   }
 
   function toggleVoice() {
@@ -366,6 +419,9 @@ const AI_ASSISTANT = (() => {
   }
   function startRecording() {
     if (!recognition) return;
+    if (wakeRecognition && isWakeWordRunning) {
+      try { wakeRecognition.stop(); } catch (e) { }
+    }
     isRecording = true; recognition.start();
     el('ai-voice-btn')?.classList.add('ai-voice-active');
     el('ai-voice-status')?.classList.remove('hidden');
@@ -377,6 +433,10 @@ const AI_ASSISTANT = (() => {
     el('ai-voice-btn')?.classList.remove('ai-voice-active');
     el('ai-voice-status')?.classList.add('hidden');
     el('ai-voice-icon').textContent = '🎤';
+
+    if (isWakeListening && !isWakeWordRunning) {
+      setTimeout(() => { try { wakeRecognition.start(); } catch (e) { } }, 500);
+    }
   }
 
   // ---- Image Upload ----
@@ -416,7 +476,7 @@ const AI_ASSISTANT = (() => {
   }
 
   // ---- Send Message ----
-  async function sendMessage() {
+  async function sendMessage(isVoice = false) {
     const input = el('ai-text-input');
     const text = input?.value.trim();
     if (!text && !pendingImage) return;
@@ -436,10 +496,18 @@ const AI_ASSISTANT = (() => {
       if (!response.ok) { const err = await response.json().catch(() => ({})); throw new Error(err.error || 'Gagal menghubungi AI server'); }
       const data = await response.json();
       addMessage('assistant', data.reply);
-      if (ttsEnabled) speakText(data.reply);
+      if (ttsEnabled) {
+        await speakText(data.reply);
+      }
+      if (isVoice === true && isOpen && !isRecording) {
+        startRecording();
+      }
     } catch (err) {
       removeTyping(typingId);
       addMessage('assistant', '⚠️ Maaf, terjadi kesalahan: ' + err.message);
+      if (isVoice === true && isOpen && !isRecording) {
+        startRecording();
+      }
     }
   }
 
@@ -456,7 +524,7 @@ const AI_ASSISTANT = (() => {
     const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     let content = '';
     if (role === 'user') content += `<div class="ai-msg-avatar">👤</div>`;
-    else content += `<div class="ai-msg-avatar ai-msg-avatar-bot"><img src="${MASCOT_IMG}" alt="Mr. Safe" class="msg-avatar-img" /></div>`;
+    else content += `<div class="ai-msg-avatar ai-msg-avatar-bot"><img src="${MASCOT_IMG}" alt="DARO" class="msg-avatar-img" /></div>`;
     content += `<div class="ai-msg-content">`;
     if (image) content += `<div class="ai-msg-image"><img src="${image}" alt="${imageName || 'uploaded'}" onclick="window.open(this.src)" /></div>`;
     if (text) content += `<div class="ai-msg-text">${formatAIResponse(text)}</div>`;
@@ -482,7 +550,7 @@ const AI_ASSISTANT = (() => {
     const id = 'typing-' + Date.now();
     const div = document.createElement('div');
     div.id = id; div.className = 'ai-msg ai-msg-assistant';
-    div.innerHTML = `<div class="ai-msg-avatar ai-msg-avatar-bot"><img src="${MASCOT_IMG}" alt="Mr. Safe" class="msg-avatar-img" /></div>
+    div.innerHTML = `<div class="ai-msg-avatar ai-msg-avatar-bot"><img src="${MASCOT_IMG}" alt="DARO" class="msg-avatar-img" /></div>
       <div class="ai-msg-content"><div class="ai-typing"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span></div></div>`;
     body.appendChild(div); body.scrollTop = body.scrollHeight; return id;
   }
