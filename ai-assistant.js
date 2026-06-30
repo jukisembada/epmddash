@@ -247,7 +247,12 @@ const AI_ASSISTANT = (() => {
       </div><span class="ai-fab-pulse"></span><div class="ai-fab-glow-ring"></div>`;
     btn.onclick = togglePanel;
     btn.title = 'DARO - Asisten AI Dashboard';
-    document.body.appendChild(btn);
+    const appPage = document.getElementById('app-page');
+    if (appPage) {
+      appPage.appendChild(btn);
+    } else {
+      document.body.appendChild(btn);
+    }
   }
 
   function getWelcomeHTML() {
@@ -310,7 +315,12 @@ const AI_ASSISTANT = (() => {
         </div>
         <div class="ai-voice-status hidden" id="ai-voice-status"><span class="ai-voice-dot"></span><span>Mendengarkan... Bicara sekarang</span></div>
       </div>`;
-    document.body.appendChild(panel);
+    const appPage = document.getElementById('app-page');
+    if (appPage) {
+      appPage.appendChild(panel);
+    } else {
+      document.body.appendChild(panel);
+    }
   }
 
   // ---- TTS Toggle ----
@@ -394,17 +404,37 @@ const AI_ASSISTANT = (() => {
 
       // Merespons jika dipanggil "DARO" atau kalimat apapun yang mengandung "DARO" (juga mendeteksi "dara" atau "daru" jika salah dengar)
       if (transcript.includes('daro') || transcript.includes('dara') || transcript.includes('daru')) {
+        const appPage = document.getElementById('app-page');
+        if (appPage && appPage.classList.contains('hidden')) return;
+
         wakeRecognition.stop();
         if (!isOpen) togglePanel();
-
         stopSpeaking();
-        addMessage('assistant', 'Ya, ada yang bisa saya bantu? Silakan bicara.');
-        if (ttsEnabled) {
-          speakText('Ya, ada yang bisa saya bantu? Silakan bicara.').then(() => {
-            if (!isRecording) startRecording();
-          });
+
+        // Bersihkan transcript dari kata panggilan untuk melihat apakah ada perintah lanjutan
+        let commandText = transcript
+          .replace(/daro/g, '')
+          .replace(/dara/g, '')
+          .replace(/daru/g, '')
+          .replace(/halo/g, '')
+          .replace(/hai/g, '')
+          .trim();
+
+        if (commandText.length > 3) {
+          // Jika ada perintah (misal: "Daro, berapa total pekerjaan?"), langsung proses
+          const input = el('ai-text-input');
+          if (input) input.value = commandText;
+          sendMessage(true); // Proses pesan dan re-trigger mic setelahnya
         } else {
-          startRecording();
+          // Jika hanya memanggil nama (misal: "Daro!")
+          addMessage('assistant', 'Ya, ada yang bisa saya bantu? Silakan bicara.');
+          if (ttsEnabled) {
+            speakText('Ya, ada yang bisa saya bantu? Silakan bicara.').then(() => {
+              if (!isRecording) startRecording();
+            });
+          } else {
+            startRecording();
+          }
         }
       }
     };
