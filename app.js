@@ -328,6 +328,16 @@ function showAppPage() {
     document.querySelectorAll(".nav-item-superadmin").forEach(function (el) { el.classList.add("hidden"); });
   }
 
+  // Hide Add Task for Management stream
+  const navAddTask = document.getElementById("nav-add-task");
+  if (navAddTask) {
+    if (user.stream === 'Management') {
+      navAddTask.style.display = 'none';
+    } else {
+      navAddTask.style.display = '';
+    }
+  }
+
   // Pre-fill stream in add-task form
   document.getElementById("task-stream").value = user.stream;
 
@@ -1254,9 +1264,40 @@ function openTaskDetail(id) {
     '<h3 class="detail-section-title">Milestones / Tahapan Kerja</h3>' +
     '<div class="detail-milestones-list">' + milestonesHTML + '</div>' +
     (isOwner ? '<p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">💡 Sebagai PIC, Anda dapat menandai/mencentang tahapan di atas langsung dari sini.</p>' : '') +
+    '</div>';
+
+  // Build Comments Section
+  const canComment = isSuperAdmin() || (db.currentUser && (db.currentUser.stream === 'Management' || db.currentUser.stream === task.stream));
+  let commentsHTML = '';
+  if (task.comments && task.comments.length > 0) {
+    commentsHTML = task.comments.map(c => `
+      <div class="comment-item" style="margin-bottom:12px; padding:10px; background:var(--bg-card); border-radius:8px; border:1px solid var(--border-color);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:0.8rem;">
+          <strong style="color:var(--text-primary)">${escapeHTML(c.author)} <span style="opacity:0.6;font-weight:normal;font-size:0.75rem;">(${escapeHTML(c.stream)})</span></strong>
+          <span style="color:var(--text-muted)">${formatDateString(c.timestamp)}</span>
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-secondary)">${escapeHTML(c.text)}</div>
+      </div>
+    `).join('');
+  } else {
+    commentsHTML = `<p style="font-size:0.85rem; color:var(--text-muted); font-style:italic">Belum ada komentar.</p>`;
+  }
+
+  let commentInputHTML = canComment ? `
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <input type="text" id="new-comment-input" class="form-input" placeholder="Tulis komentar..." style="flex:1;" onkeydown="if(event.key === 'Enter') submitComment('${task.id}')" />
+      <button class="btn-primary sm" onclick="submitComment('${task.id}')">Kirim</button>
+    </div>
+  ` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">🔒 Anda hanya dapat berkomentar pada stream Anda sendiri.</p>`;
+
+  content.innerHTML +=
+    '<div style="margin-top:20px; border-top:1px dashed var(--border-color); padding-top:15px;">' +
+    '<h3 class="detail-section-title">💬 Komentar / Diskusi</h3>' +
+    '<div class="detail-comments-list" style="max-height:250px; overflow-y:auto; padding-right:4px;">' + commentsHTML + '</div>' +
+    commentInputHTML +
     '</div>' +
     (isOwner ?
-      '<div style="display:flex;gap:12px;margin-top:10px;border-top:1px solid var(--border-color);padding-top:20px;">' +
+      '<div style="display:flex;gap:12px;margin-top:15px;border-top:1px solid var(--border-color);padding-top:15px;">' +
       '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>' +
       '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>' +
       '</div>' : '') +
@@ -1315,6 +1356,41 @@ function toggleDetailMilestone(taskId, milestoneIndex, checkbox) {
   saveToStorage("tasks", db.tasks);
   renderDashboard();
   renderMyTasks();
+}
+
+async function submitComment(taskId) {
+  const input = document.getElementById('new-comment-input');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+
+  const index = db.tasks.findIndex(t => t.id === taskId);
+  if (index === -1) return;
+
+  const task = db.tasks[index];
+  if (!task.comments) task.comments = [];
+
+  task.comments.push({
+    id: 'cmt-' + Date.now(),
+    text: text,
+    author: db.currentUser.name,
+    stream: db.currentUser.stream,
+    timestamp: new Date().toISOString()
+  });
+
+  try {
+    saveToStorage("tasks", db.tasks); // Optimistic UI
+    
+    // We update on server if possible
+    if (typeof saveTasksToServer === 'function') {
+      await saveTasksToServer(db.tasks);
+      syncDataVersion();
+    }
+    showToast('Komentar berhasil ditambahkan!', 'success');
+    openTaskDetail(taskId); // Refresh modal
+  } catch(e) {
+    showToast('Gagal menyimpan komentar.', 'error');
+  }
 }
 
 // ==========================================================================

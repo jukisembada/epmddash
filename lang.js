@@ -14,6 +14,7 @@ const translations = {
     stream_emas: "Emas",
     stream_bauksit: "Bauksit",
     stream_geoteknik: "Geoteknik",
+    stream_management: "Management",
     btn_logout: "Keluar",
 
     // Dashboard Cards
@@ -174,6 +175,7 @@ const translations = {
     stream_emas: "Gold",
     stream_bauksit: "Bauxite",
     stream_geoteknik: "Geotechnics",
+    stream_management: "Management",
     btn_logout: "Logout",
 
     // Dashboard Cards

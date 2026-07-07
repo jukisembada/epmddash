@@ -1,1 +1,100 @@
-[]
+[
+  {
+    "id": "task-1783395433877",
+    "name": "a",
+    "desc": "b",
+    "stream": "Bauksit",
+    "status": "Berjalan",
+    "location": "c",
+    "priority": "Tinggi",
+    "start": "2026-07-09",
+    "end": "2026-07-09",
+    "progress": 0,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "c",
+        "checked": false
+      },
+      {
+        "text": "e",
+        "checked": false
+      }
+    ],
+    "createdAt": "2026-07-07T03:37:13.877Z"
+  },
+  {
+    "id": "task-1783395572965",
+    "name": "v",
+    "desc": "v",
+    "stream": "Bauksit",
+    "status": "Berjalan",
+    "location": "v",
+    "priority": "Normal",
+    "start": "2026-07-10",
+    "end": "2026-07-14",
+    "progress": 0,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "bs",
+      "email": "bs@antam.com",
+      "position": "mgm"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-07T03:39:32.965Z",
+    "comments": [
+      {
+        "id": "cmt-1783395690977",
+        "text": "progres bagaimana?",
+        "author": "bs",
+        "stream": "Management",
+        "timestamp": "2026-07-07T03:41:30.977Z"
+      },
+      {
+        "id": "cmt-1783396733569",
+        "text": "masih proses",
+        "author": "Juki Sembada",
+        "stream": "Bauksit",
+        "timestamp": "2026-07-07T03:58:53.569Z"
+      }
+    ]
+  },
+  {
+    "id": "task-1783395635433",
+    "name": "d",
+    "desc": "d",
+    "stream": "Bauksit",
+    "status": "Berjalan",
+    "location": "d",
+    "priority": "Tinggi",
+    "start": "2026-07-10",
+    "end": "2026-07-17",
+    "progress": 0,
+    "jobType": "Tim",
+    "jobCategory": "KPI",
+    "teamMembers": [
+      {
+        "email": "juki.sembada@antam.com",
+        "name": "Juki Sembada",
+        "position": "Mine Strategic Senior Engineer 2",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "bs",
+      "email": "bs@antam.com",
+      "position": "mgm"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-07T03:40:35.433Z"
+  }
+]

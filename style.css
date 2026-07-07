@@ -36,6 +36,10 @@
   --stream-geoteknik-rgb: 129, 140, 248;
   --stream-geoteknik-bg: rgba(129, 140, 248, 0.1);
 
+  --stream-management: #a855f7;
+  --stream-management-rgb: 168, 85, 247;
+  --stream-management-bg: rgba(168, 85, 247, 0.1);
+
   /* Status Colors */
   --status-plan: #a855f7;
   --status-progress: #3b82f6;
@@ -372,6 +376,12 @@ body {
   background: var(--stream-geoteknik-bg);
 }
 
+.stream-badge.management {
+  color: var(--stream-management);
+  border-color: rgba(168, 85, 247, 0.2);
+  background: var(--stream-management-bg);
+}
+
 /* Auth Right Panel */
 .auth-right {
   padding: 50px;
@@ -610,6 +620,15 @@ body {
 
 .stream-option.geoteknik-opt.selected .stream-opt-name {
   color: var(--stream-geoteknik);
+}
+
+.stream-option.management-opt.selected {
+  border-color: var(--stream-management);
+  background: var(--stream-management-bg);
+}
+
+.stream-option.management-opt.selected .stream-opt-name {
+  color: var(--stream-management);
 }
 
 .form-error {
@@ -2075,6 +2094,11 @@ body.sidebar-collapsed-body .main-content {
 .user-stream-tag.geoteknik-tag {
   background: var(--stream-geoteknik-bg);
   color: var(--stream-geoteknik);
+}
+
+.user-stream-tag.management-tag {
+  background: var(--stream-management-bg);
+  color: var(--stream-management);
 }
 
 /* Manage Tasks Table styling */
