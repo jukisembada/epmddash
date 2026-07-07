@@ -96,5 +96,27 @@
     },
     "milestones": [],
     "createdAt": "2026-07-07T03:40:35.433Z"
+  },
+  {
+    "id": "task-1783399425712",
+    "name": "f",
+    "desc": "f",
+    "stream": "Bauksit",
+    "status": "Perencanaan",
+    "location": "f",
+    "priority": "Normal",
+    "start": "2026-07-08",
+    "end": "2026-07-11",
+    "progress": 0,
+    "jobType": "Individu",
+    "jobCategory": "Non-KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-07T04:43:45.712Z"
   }
 ]

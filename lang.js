@@ -23,6 +23,13 @@ const translations = {
     stat_bauksit: "Pekerjaan Bauksit",
     stat_geoteknik: "Pekerjaan Geoteknik",
     stat_total: "Total Pekerjaan",
+    
+    // Status
+    status_perencanaan: "📝 Perencanaan",
+    status_berjalan: "🔄 Berjalan",
+    status_review: "🔍 Review",
+    status_selesai: "✅ Selesai",
+    status_tertunda: "⏸️ Tertunda",
 
     // Empty States
     empty_tasks: "Belum ada pekerjaan",
@@ -184,6 +191,13 @@ const translations = {
     stat_bauksit: "Bauxite Tasks",
     stat_geoteknik: "Geotechnics Tasks",
     stat_total: "Total Tasks",
+
+    // Status
+    status_perencanaan: "📝 Planning",
+    status_berjalan: "🔄 In Progress",
+    status_review: "🔍 Review",
+    status_selesai: "✅ Done",
+    status_tertunda: "⏸️ Delayed",
 
     // Empty States
     empty_tasks: "No tasks yet",

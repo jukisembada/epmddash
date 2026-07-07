@@ -36,6 +36,26 @@ function initTheme() {
 
 initTheme();
 
+// Translation Helpers
+function translateTaskStatus(status) {
+  if (!status) return "";
+  const key = 'status_' + status.toLowerCase().replace(" ", "");
+  if (typeof translateStr === 'function') {
+    const translated = translateStr(key);
+    return translated || status;
+  }
+  return status;
+}
+
+function updateTopbarDate() {
+  const dateEl = document.getElementById('topbar-date');
+  if (!dateEl) return;
+  const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  const currentLang = localStorage.getItem('preferredLanguage') || 'id';
+  const locale = currentLang === 'en' ? 'en-US' : 'id-ID';
+  dateEl.textContent = new Date().toLocaleDateString(locale, dateOptions);
+}
+
 // Deteksi mode: server HTTP atau file://
 const SERVER_MODE = location.protocol !== 'file:';
 
@@ -128,8 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Set Topbar Date
-  const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-  document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('id-ID', dateOptions);
+  updateTopbarDate();
 
   // Status server indicator
   const connected = await checkServerStatus();
@@ -229,41 +248,7 @@ async function refreshDataFromServer() {
   refreshActiveView();
 }
 
-/**
- * Determine the currently active section and re-render it.
- * Also always re-render dashboard stats/sidebar counts since they're global.
- */
-function refreshActiveView() {
-  // Always update dashboard stats and sidebar counts
-  renderDashboard();
-
-  // Detect active section and re-render it
-  const activeSection = document.querySelector('.section.active');
-  if (!activeSection) return;
-
-  const sectionId = activeSection.id;
-
-  if (sectionId === 'section-my-tasks') {
-    renderMyTasks();
-  } else if (sectionId === 'section-manage-tasks') {
-    renderManageTasks();
-  } else if (sectionId === 'section-pic-list') {
-    renderPicList();
-  } else if (sectionId === 'section-stream-filter') {
-    // Re-render the currently viewed stream
-    const titleEl = document.getElementById('stream-filter-title');
-    if (titleEl) {
-      const streamName = titleEl.textContent.replace('Stream ', '');
-      renderStreamFilteredList(streamName);
-    }
-  } else if (sectionId === 'section-backup') {
-    renderBackupSection();
-  } else if (sectionId === 'section-user-management') {
-    renderUserManagement();
-  }
-  // section-dashboard is already handled by renderDashboard() above
-  // section-add-task doesn't need re-rendering (user is filling a form)
-}
+// refreshActiveView moved down to UI section
 
 /**
  * Initialize the realtime data version baseline.
@@ -616,6 +601,10 @@ function showStreamFilter(stream, navElement) {
 // ==========================================================================
 
 function refreshActiveView() {
+  // Always re-render dashboard to update language translations on columns & cards
+  renderDashboard();
+  updateTopbarDate();
+
   const activeSection = document.querySelector('.section.active');
   if (activeSection) {
     const sectionId = activeSection.id.replace('section-', '');
@@ -697,7 +686,7 @@ function createTaskCard(task) {
       <div class="task-card-title">${escapeHTML(task.name)}</div>
       <div style="display:flex; gap:6px;">
         ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
-        <span class="task-card-badge ${statusClass}">${task.status}</span>
+        <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
       </div>
     </div>
     <p class="task-card-desc">${escapeHTML(task.desc)}</p>
@@ -750,7 +739,7 @@ function renderMyTasks() {
         <div class="task-card-title">${escapeHTML(task.name)}</div>
         <div style="display:flex; gap:6px;">
           ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
-          <span class="task-card-badge ${statusClass}">${task.status}</span>
+          <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
         </div>
       </div>
       <p class="task-card-desc" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.desc)}</p>
@@ -845,7 +834,7 @@ function renderStreamFilteredList(stream) {
         <div class="task-card-title">${escapeHTML(task.name)}</div>
         <div style="display:flex; gap:6px;">
           ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
-          <span class="task-card-badge ${statusClass}">${task.status}</span>
+          <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
         </div>
       </div>
       <p class="task-card-desc">${escapeHTML(task.desc)}</p>
@@ -908,7 +897,7 @@ function renderStreamFilteredList(stream) {
       </td>
       <td>
         <div style="display: flex; flex-direction: column; gap: 4px; max-width: 140px;">
-          <span class="task-card-badge ${statusClass}" style="width: fit-content; margin-bottom: 2px;">${task.status}</span>
+          <span class="task-card-badge ${statusClass}" style="width: fit-content; margin-bottom: 2px;">${translateTaskStatus(task.status)}</span>
           <div style="display: flex; align-items: center; gap: 8px;">
             <div class="task-card-progress-bar" style="margin-bottom: 0; height: 5px; width: 80px;">
               <div class="task-card-progress-fill" style="width: ${task.progress}%; background: var(--stream-${task.stream.toLowerCase()});"></div>
@@ -1264,7 +1253,7 @@ function openTaskDetail(id) {
     '<div class="detail-header">' +
     '<div class="detail-stream-wrap">' +
     '<span class="user-stream-tag ' + streamClass + '">' + task.stream + '</span>' +
-    '<div style="display:flex;gap:6px;align-items:center;">' + teamChip + categoryChip + '<span class="task-card-badge ' + statusClass + '">' + task.status + '</span></div>' +
+    '<div style="display:flex;gap:6px;align-items:center;">' + teamChip + categoryChip + '<span class="task-card-badge ' + statusClass + '">' + translateTaskStatus(task.status) + '</span></div>' +
     '</div>' +
     '<h2 class="detail-title">' + escapeHTML(task.name) + '</h2>' +
     '<div class="detail-meta-row">' +
@@ -1603,7 +1592,7 @@ function renderManageTasks() {
       '<span>' + task.progress + '%</span>' +
       '</div>' +
       '</td>' +
-      '<td><span class="task-card-badge ' + statusClass + '">' + task.status + '</span></td>' +
+      '<td><span class="task-card-badge ' + statusClass + '">' + translateTaskStatus(task.status) + '</span></td>' +
       '<td style="text-align:right">' +
       deleteBtn +
       '</td>';
