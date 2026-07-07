@@ -394,7 +394,7 @@ function handleLogin(e) {
 
   // Validate email domain
   if (!email.endsWith("@antam.com")) {
-    errDiv.textContent = "Email harus menggunakan domain korporat @antam.com";
+    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_email_domain") : "Email harus menggunakan domain korporat @antam.com";
     errDiv.classList.remove("hidden");
     return;
   }
@@ -403,19 +403,19 @@ function handleLogin(e) {
 
   if (user) {
     if (user.approved === false) {
-      errDiv.textContent = "Akun Anda belum disetujui oleh Superadmin. Silakan hubungi Superadmin.";
+      errDiv.textContent = typeof translateStr === "function" ? translateStr("err_not_approved") : "Akun Anda belum disetujui oleh Superadmin. Silakan hubungi Superadmin.";
       errDiv.classList.remove("hidden");
       return;
     }
     db.currentUser = user;
     saveToStorage('current_user', user);
-    showToast('Selamat datang kembali, ' + user.name + '!', 'success');
+    showToast((typeof translateStr === 'function' ? translateStr('msg_welcome') : 'Selamat datang kembali, ') + user.name + '!', 'success');
 
     // Reset form
     document.getElementById("login-form").reset();
     showAppPage();
   } else {
-    errDiv.textContent = "Email atau password salah.";
+    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_invalid_creds") : "Email atau password salah.";
     errDiv.classList.remove("hidden");
   }
 }
@@ -449,7 +449,7 @@ function handleRegister(e) {
 
   // Validate stream selection
   if (!stream) {
-    errDiv.textContent = "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik)";
+    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_select_stream") : "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik)";
     errDiv.classList.remove("hidden");
     return;
   }
@@ -457,7 +457,7 @@ function handleRegister(e) {
   // Check unique user
   const exists = db.users.some(u => u.email.toLowerCase() === email);
   if (exists) {
-    errDiv.textContent = "Email ini sudah terdaftar.";
+    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_email_exists") : "Email ini sudah terdaftar.";
     errDiv.classList.remove("hidden");
     return;
   }
@@ -474,7 +474,7 @@ function handleRegister(e) {
   db.users.push(newUser);
   saveToStorage("users", db.users);
 
-  showToast("Permintaan registrasi berhasil dikirim ke Superadmin!", "success");
+  showToast(typeof translateStr === "function" ? translateStr("msg_reg_success") : "Permintaan registrasi berhasil dikirim ke Superadmin!", "success");
 
   // Clear Form
   document.getElementById("register-form").reset();
@@ -490,7 +490,7 @@ function handleLogout() {
   stopRealtimeSync(); // Stop realtime polling on logout
   db.currentUser = null;
   localStorage.removeItem('antam_current_user');
-  showToast('Anda telah keluar dari sistem.', 'normal');
+  showToast(typeof translateStr === 'function' ? translateStr('msg_logout') : 'Anda telah keluar dari sistem.', 'normal');
   showAuthPage();
 
   // Reset navigation states
@@ -520,13 +520,15 @@ function showSection(sectionId, navElement) {
   if (navElement) navElement.classList.add("active");
 
   // Set breadcrumb
-  let crumb = "Dashboard";
-  if (sectionId === "my-tasks") crumb = "Pekerjaan Saya";
-  else if (sectionId === "add-task") crumb = editingTaskId ? "Edit Pekerjaan" : "Tambah Pekerjaan";
-  else if (sectionId === "manage-tasks") crumb = "Kelola Pekerjaan";
-  else if (sectionId === "pic-list") crumb = "Daftar PIC";
-  else if (sectionId === "backup") crumb = "Backup & Restore";
+  let crumb = typeof translateStr === 'function' ? translateStr('menu_dashboard') : "Dashboard";
+  if (sectionId === "my-tasks") crumb = typeof translateStr === 'function' ? translateStr('menu_my_tasks') : "Pekerjaan Saya";
+  else if (sectionId === "add-task") crumb = editingTaskId ? (typeof translateStr === 'function' ? translateStr('menu_edit_task') : "Edit Pekerjaan") : (typeof translateStr === 'function' ? translateStr('menu_add_task') : "Tambah Pekerjaan");
+  else if (sectionId === "manage-tasks") crumb = typeof translateStr === 'function' ? translateStr('menu_manage_tasks') : "Kelola Pekerjaan";
+  else if (sectionId === "pic-list") crumb = typeof translateStr === 'function' ? translateStr('menu_pic_list') : "Daftar PIC";
+  else if (sectionId === "backup") crumb = typeof translateStr === 'function' ? translateStr('menu_backup') : "Backup & Restore";
+  else if (sectionId === "user-management") crumb = typeof translateStr === 'function' ? translateStr('menu_manage_user') : "Kelola User";
   document.getElementById("breadcrumb").textContent = crumb;
+
 
   // Render lists specifically if needed
   if (sectionId === "my-tasks") {
@@ -554,11 +556,13 @@ function showStreamFilter(stream, navElement) {
   document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
   if (navElement) navElement.classList.add("active");
 
-  document.getElementById("breadcrumb").textContent = "Stream: " + stream;
+  var translatedStream = typeof translateStr === 'function' ? translateStr('stream_' + stream.toLowerCase()) : stream;
+  document.getElementById("breadcrumb").textContent = (typeof translateStr === 'function' ? translateStr('lbl_stream') : "Stream") + ": " + translatedStream;
 
   // Update section title
-  document.getElementById("stream-filter-title").textContent = "Stream " + stream;
-  document.getElementById("stream-filter-subtitle").textContent = "Daftar pekerjaan aktif pada stream " + stream;
+  document.getElementById("stream-filter-title").textContent = (typeof translateStr === 'function' ? translateStr('lbl_stream') : "Stream") + " " + translatedStream;
+  document.getElementById("stream-filter-subtitle").textContent = (typeof translateStr === 'function' ? translateStr('sub_stream_filter') : "Daftar pekerjaan aktif pada stream") + " " + translatedStream;
+
 
   // Render stream tasks list
   renderStreamFilteredList(stream);
@@ -568,6 +572,29 @@ function showStreamFilter(stream, navElement) {
 // ==========================================================================
 // RENDER VIEWS (DASHBOARD & DETAILS)
 // ==========================================================================
+
+function refreshActiveView() {
+  const activeSection = document.querySelector('.section.active');
+  if (activeSection) {
+    const sectionId = activeSection.id.replace('section-', '');
+    if (sectionId === 'stream-filter') {
+      const activeNav = document.querySelector('.stream-nav.active');
+      if (activeNav) {
+        const stream = activeNav.id.replace('nav-', '');
+        // titlecase stream
+        const formattedStream = stream.charAt(0).toUpperCase() + stream.slice(1);
+        showStreamFilter(formattedStream, activeNav);
+      }
+    } else if (sectionId === 'user-management') {
+      const activeNav = document.querySelector('.nav-item.active');
+      showUserManagement(activeNav);
+    } else {
+      const activeNav = document.querySelector('.nav-item.active');
+      showSection(sectionId, activeNav);
+    }
+  }
+}
+
 
 function renderDashboard() {
   const streams = ["Nikel", "Emas", "Bauksit", "Geoteknik"];
@@ -595,10 +622,11 @@ function renderDashboard() {
   streams.forEach(stream => {
     const listContainer = document.getElementById("tasks-" + stream.toLowerCase());
     if (counts[stream] === 0) {
+      const translatedStream = typeof translateStr === 'function' ? translateStr('stream_' + stream.toLowerCase()) : stream;
       listContainer.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon">📭</div>
-          <p>Belum ada pekerjaan ${stream}</p>
+          <p>${typeof translateStr === 'function' ? translateStr('empty_tasks') : 'Belum ada pekerjaan'} ${translatedStream}</p>
         </div>
       `;
     }
@@ -655,9 +683,9 @@ function renderMyTasks() {
     container.innerHTML = `
       <div class="empty-state" style="grid-column: 1/-1; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color)">
         <div class="empty-icon">📭</div>
-        <h3>Belum Ada Pekerjaan</h3>
-        <p>Anda belum mengunggah pekerjaan apa pun. Mulai tambahkan pekerjaan sekarang!</p>
-        <button class="btn-primary sm" style="margin-top: 15px" onclick="showSection('add-task', document.getElementById('nav-add-task'))">+ Tambah Pekerjaan</button>
+        <h3>${typeof translateStr === 'function' ? translateStr('empty_my_tasks') : 'Belum Ada Pekerjaan'}</h3>
+        <p>${typeof translateStr === 'function' ? translateStr('empty_my_tasks_desc') : 'Anda belum mengunggah pekerjaan apa pun. Mulai tambahkan pekerjaan sekarang!'}</p>
+        <button class="btn-primary sm" style="margin-top: 15px" onclick="showSection('add-task', document.getElementById('nav-add-task'))">${typeof translateStr === 'function' ? translateStr('btn_add_task') : '+ Tambah Pekerjaan'}</button>
       </div>
     `;
     return;
@@ -735,17 +763,18 @@ function renderStreamFilteredList(stream) {
   setStreamViewMode(streamViewMode);
 
   if (streamTasks.length === 0) {
+    const translatedStream = typeof translateStr === 'function' ? translateStr('stream_' + stream.toLowerCase()) : stream;
     container.innerHTML = `
       <div class="empty-state" style="grid-column: 1/-1; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color)">
         <div class="empty-icon">📭</div>
-        <h3>Belum Ada Pekerjaan</h3>
-        <p>Belum ada progress pekerjaan untuk stream ${stream}.</p>
+        <h3>${typeof translateStr === 'function' ? translateStr('empty_my_tasks') : 'Belum Ada Pekerjaan'}</h3>
+        <p>${typeof translateStr === 'function' ? translateStr('empty_stream') : 'Belum ada progress pekerjaan untuk stream'} ${translatedStream}.</p>
       </div>
     `;
     tableBody.innerHTML = `
       <tr>
         <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 30px;">
-          Belum ada pekerjaan untuk stream ${stream}.
+          ${typeof translateStr === 'function' ? translateStr('empty_stream') : 'Belum ada progress pekerjaan untuk stream'} ${translatedStream}.
         </td>
       </tr>
     `;
@@ -1479,11 +1508,12 @@ function renderPicList() {
 
   statsRow.innerHTML = streams.map(function (s) {
     var count = db.users.filter(function (u) { return u.stream === s.key; }).length;
+    var translatedStream = typeof translateStr === 'function' ? translateStr('stream_' + s.key.toLowerCase()) : s.key;
     return '<div class="pic-stat-card">' +
       '<div class="pic-stat-icon">' + s.icon + '</div>' +
       '<div class="pic-stat-info">' +
       '<div class="pic-stat-count" style="color:' + s.color + '">' + count + '</div>' +
-      '<div class="pic-stat-label">PIC ' + s.key + '</div>' +
+      '<div class="pic-stat-label">PIC ' + translatedStream + '</div>' +
       '</div>' +
       '<div class="pic-stat-glow" style="background:' + s.color + '"></div>' +
       '</div>';
@@ -1501,7 +1531,8 @@ function renderPicList() {
 
   // ---- Empty state ----
   if (users.length === 0) {
-    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada PIC ditemukan.</td></tr>';
+    var noPicText = typeof translateStr === 'function' ? translateStr('empty_pic_found') : 'Tidak ada PIC ditemukan.';
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">' + noPicText + '</td></tr>';
     return;
   }
 
@@ -2042,7 +2073,7 @@ function showUserManagement(navElement) {
   document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
   if (navElement) navElement.classList.add('active');
 
-  document.getElementById('breadcrumb').textContent = 'Kelola User';
+  document.getElementById('breadcrumb').textContent = typeof translateStr === 'function' ? translateStr('menu_manage_user') : 'Kelola User';
   renderUserManagement();
   document.body.classList.remove('sidebar-open');
 }

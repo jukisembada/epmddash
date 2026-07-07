@@ -54,10 +54,8 @@
               <span class="brand-sub">MRD-MRE</span>
             </div>
           </div>
-          <h1 class="auth-headline">Dashboard<br />Pekerjaan<br /><em>Terpadu</em></h1>
-          <p class="auth-desc">Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit, dan Geoteknik dalam satu
-            platform
-            terintegrasi.</p>
+          <h1 class="auth-headline" data-i18n="auth_headline">Dashboard<br />Pekerjaan<br /><em>Terpadu</em></h1>
+          <p class="auth-desc" data-i18n="auth_desc">Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit, dan Geoteknik dalam satu platform terintegrasi.</p>
           <div class="auth-streams">
             <div class="stream-badge nikel">🔩 Nikel</div>
             <div class="stream-badge emas">✨ Emas</div>
@@ -70,52 +68,52 @@
         <div class="auth-right">
           <!-- Tab switcher -->
           <div class="auth-tabs">
-            <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Masuk</button>
-            <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Daftar</button>
+            <button class="auth-tab active" id="tab-login" onclick="switchTab('login')" data-i18n="auth_login_tab">Masuk</button>
+            <button class="auth-tab" id="tab-register" onclick="switchTab('register')" data-i18n="auth_register_tab">Daftar</button>
             <div class="tab-slider" id="tab-slider"></div>
           </div>
 
           <!-- Login Form -->
           <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
             <div class="form-group">
-              <label class="form-label">Email Korporat</label>
+              <label class="form-label" data-i18n="lbl_email">Email Korporat</label>
               <div class="input-wrap">
                 <span class="input-icon">✉</span>
-                <input type="email" id="login-email" class="form-input" placeholder="nama@antam.com" required />
+                <input type="email" id="login-email" class="form-input" placeholder="nama@antam.com" data-i18n-ph="ph_email" required />
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Password</label>
+              <label class="form-label" data-i18n="lbl_password">Password</label>
               <div class="input-wrap">
                 <span class="input-icon">🔒</span>
-                <input type="password" id="login-password" class="form-input" placeholder="Masukkan password"
+                <input type="password" id="login-password" class="form-input" placeholder="Masukkan password" data-i18n-ph="ph_pass_login"
                   required />
                 <button type="button" class="toggle-pass" onclick="togglePass('login-password', this)">👁</button>
               </div>
             </div>
             <div id="login-error" class="form-error hidden"></div>
             <button type="submit" class="btn-primary">
-              <span>Masuk</span>
+              <span data-i18n="btn_login">Masuk</span>
               <div class="btn-shine"></div>
             </button>
-            <p class="auth-switch">Belum punya akun? <a href="#" onclick="switchTab('register')">Daftar sekarang</a></p>
+            <p class="auth-switch"><span data-i18n="auth_no_account">Belum punya akun?</span> <a href="#" onclick="switchTab('register')" data-i18n="auth_register_now">Daftar sekarang</a></p>
           </form>
 
           <!-- Register Form -->
           <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Nama Lengkap</label>
+                <label class="form-label" data-i18n="lbl_fullname">Nama Lengkap</label>
                 <div class="input-wrap">
                   <span class="input-icon">👤</span>
-                  <input type="text" id="reg-name" class="form-input" placeholder="Nama lengkap" required />
+                  <input type="text" id="reg-name" class="form-input" placeholder="Nama lengkap" data-i18n-ph="ph_fullname" required />
                 </div>
               </div>
               <div class="form-group">
-                <label class="form-label">Jabatan / Posisi</label>
+                <label class="form-label" data-i18n="lbl_position">Jabatan / Posisi</label>
                 <div class="input-wrap">
                   <span class="input-icon">💼</span>
-                  <input type="text" id="reg-position" class="form-input" placeholder="Contoh: Geologist" required />
+                  <input type="text" id="reg-position" class="form-input" placeholder="Contoh: Geologist" data-i18n-ph="ph_position" required />
                 </div>
               </div>
             </div>
@@ -123,13 +121,13 @@
               <label class="form-label">Email Korporat <span class="label-hint">(@antam.com)</span></label>
               <div class="input-wrap" style="position: relative; display: flex; align-items: center;">
                 <span class="input-icon" style="position: absolute; left: 14px; color: var(--text-muted);">✉</span>
-                <input type="email" id="reg-email" class="form-input" placeholder="nama@antam.com" required
+                <input type="email" id="reg-email" class="form-input" placeholder="nama@antam.com" data-i18n-ph="ph_email" required
                   style="padding-left: 38px; width: 100%;" />
               </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label">Stream</label>
+              <label class="form-label" data-i18n="lbl_stream">Stream</label>
               <div class="stream-selector" id="stream-selector">
                 <div class="stream-option nikel-opt" data-stream="Nikel" onclick="selectStream(this)">
                   <div class="stream-opt-icon">🔩</div>
@@ -151,20 +149,20 @@
               <input type="hidden" id="reg-stream" required />
             </div>
             <div class="form-group">
-              <label class="form-label">Password</label>
+              <label class="form-label" data-i18n="lbl_password">Password</label>
               <div class="input-wrap">
                 <span class="input-icon">🔒</span>
-                <input type="password" id="reg-password" class="form-input" placeholder="Minimal 6 karakter" required
+                <input type="password" id="reg-password" class="form-input" placeholder="Minimal 6 karakter" data-i18n-ph="ph_pass_reg" required
                   minlength="6" />
                 <button type="button" class="toggle-pass" onclick="togglePass('reg-password', this)">👁</button>
               </div>
             </div>
             <div id="reg-error" class="form-error hidden"></div>
             <button type="submit" class="btn-primary">
-              <span>Kirim Approval ke Superadmin</span>
+              <span data-i18n="btn_register">Kirim Approval ke Superadmin</span>
               <div class="btn-shine"></div>
             </button>
-            <p class="auth-switch">Sudah punya akun? <a href="#" onclick="switchTab('login')">Masuk</a></p>
+            <p class="auth-switch"><span data-i18n="auth_has_account">Sudah punya akun?</span> <a href="#" onclick="switchTab('login')" data-i18n="auth_login_now">Masuk</a></p>
           </form>
         </div>
       </div>
@@ -188,57 +186,57 @@
       </div>
 
       <nav class="sidebar-nav">
-        <div class="nav-section-label">MENU</div>
+        <div class="nav-section-label" data-i18n="menu_label">MENU</div>
         <a href="#" class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard', this)">
           <span class="nav-icon">📊</span>
-          <span class="nav-label">Dashboard</span>
+          <span class="nav-label" data-i18n="menu_dashboard">Dashboard</span>
         </a>
         <a href="#" class="nav-item" id="nav-my-tasks" onclick="showSection('my-tasks', this)">
           <span class="nav-icon">📋</span>
-          <span class="nav-label">Pekerjaan Saya</span>
+          <span class="nav-label" data-i18n="menu_my_tasks">Pekerjaan Saya</span>
         </a>
         <a href="#" class="nav-item" id="nav-add-task" onclick="showSection('add-task', this)">
           <span class="nav-icon">➕</span>
-          <span class="nav-label">Tambah Pekerjaan</span>
+          <span class="nav-label" data-i18n="menu_add_task">Tambah Pekerjaan</span>
         </a>
         <a href="#" class="nav-item" id="nav-manage-tasks" onclick="showSection('manage-tasks', this)">
           <span class="nav-icon">⚙️</span>
-          <span class="nav-label">Kelola Pekerjaan</span>
+          <span class="nav-label" data-i18n="menu_manage_tasks">Kelola Pekerjaan</span>
         </a>
         <a href="#" class="nav-item" id="nav-pic-list" onclick="showSection('pic-list', this)">
           <span class="nav-icon">👥</span>
-          <span class="nav-label">Daftar PIC</span>
+          <span class="nav-label" data-i18n="menu_pic_list">Daftar PIC</span>
         </a>
         <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-backup" onclick="showSection('backup', this)">
           <span class="nav-icon">🛡️</span>
-          <span class="nav-label">Backup &amp; Restore</span>
+          <span class="nav-label" data-i18n="menu_backup">Backup &amp; Restore</span>
         </a>
         <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-user-management"
           onclick="showUserManagement(this)">
           <span class="nav-icon">👥</span>
-          <span class="nav-label">Kelola User</span>
+          <span class="nav-label" data-i18n="menu_manage_user">Kelola User</span>
         </a>
-        <div class="nav-section-label">STREAM</div>
+        <div class="nav-section-label" data-i18n="stream_label">STREAM</div>
         <a href="#" class="nav-item stream-nav nikel-nav" id="nav-nikel" onclick="showStreamFilter('Nikel', this)">
           <span class="nav-icon">🔩</span>
-          <span class="nav-label">Nikel</span>
+          <span class="nav-label" data-i18n="stream_nikel">Nikel</span>
           <span class="nav-count" id="count-Nikel">0</span>
         </a>
         <a href="#" class="nav-item stream-nav emas-nav" id="nav-emas" onclick="showStreamFilter('Emas', this)">
           <span class="nav-icon">✨</span>
-          <span class="nav-label">Emas</span>
+          <span class="nav-label" data-i18n="stream_emas">Emas</span>
           <span class="nav-count" id="count-Emas">0</span>
         </a>
         <a href="#" class="nav-item stream-nav bauksit-nav" id="nav-bauksit"
           onclick="showStreamFilter('Bauksit', this)">
           <span class="nav-icon">🪨</span>
-          <span class="nav-label">Bauksit</span>
+          <span class="nav-label" data-i18n="stream_bauksit">Bauksit</span>
           <span class="nav-count" id="count-Bauksit">0</span>
         </a>
         <a href="#" class="nav-item stream-nav geoteknik-nav" id="nav-geoteknik"
           onclick="showStreamFilter('Geoteknik', this)">
           <span class="nav-icon">⛰️</span>
-          <span class="nav-label">Geoteknik</span>
+          <span class="nav-label" data-i18n="stream_geoteknik">Geoteknik</span>
           <span class="nav-count" id="count-Geoteknik">0</span>
         </a>
       </nav>
@@ -252,7 +250,7 @@
             <div id="sidebar-superadmin-badge" class="superadmin-sidebar-badge hidden">⚡ Superadmin</div>
           </div>
         </div>
-        <button class="btn-logout" onclick="handleLogout()">Keluar</button>
+        <button class="btn-logout" onclick="handleLogout()" data-i18n="btn_logout">Keluar</button>
       </div>
     </aside>
 
@@ -265,6 +263,12 @@
           <div class="breadcrumb" id="breadcrumb">Dashboard</div>
         </div>
         <div class="topbar-right">
+          <div class="lang-switcher" style="display: flex; align-items: center; margin-right: 16px;">
+            <select id="lang-select" onchange="changeLanguage(this.value)" class="form-input form-select" style="padding: 4px 28px 4px 10px; height: auto; min-height: 32px; font-size: 0.8rem; background-color: var(--card-bg); border-color: var(--border-color); color: var(--text-primary); cursor: pointer; border-radius: 6px;">
+              <option value="id">🇮🇩 ID</option>
+              <option value="en">🇬🇧 EN</option>
+            </select>
+          </div>
           <div class="topbar-date" id="topbar-date"></div>
           <div class="topbar-user">
             <div class="topbar-avatar" id="topbar-avatar">JD</div>
@@ -290,7 +294,7 @@
             <div class="stat-icon">🔩</div>
             <div class="stat-info">
               <div class="stat-value" id="stat-nikel">0</div>
-              <div class="stat-label">Pekerjaan Nikel</div>
+              <div class="stat-label" data-i18n="stat_nikel">Pekerjaan Nikel</div>
             </div>
             <div class="stat-glow nikel-glow"></div>
           </div>
@@ -298,7 +302,7 @@
             <div class="stat-icon">✨</div>
             <div class="stat-info">
               <div class="stat-value" id="stat-emas">0</div>
-              <div class="stat-label">Pekerjaan Emas</div>
+              <div class="stat-label" data-i18n="stat_emas">Pekerjaan Emas</div>
             </div>
             <div class="stat-glow emas-glow"></div>
           </div>
@@ -307,7 +311,7 @@
             <div class="stat-icon">🪨</div>
             <div class="stat-info">
               <div class="stat-value" id="stat-bauksit">0</div>
-              <div class="stat-label">Pekerjaan Bauksit</div>
+              <div class="stat-label" data-i18n="stat_bauksit">Pekerjaan Bauksit</div>
             </div>
             <div class="stat-glow bauksit-glow"></div>
           </div>
@@ -316,7 +320,7 @@
             <div class="stat-icon">⛰️</div>
             <div class="stat-info">
               <div class="stat-value" id="stat-geoteknik">0</div>
-              <div class="stat-label">Pekerjaan Geoteknik</div>
+              <div class="stat-label" data-i18n="stat_geoteknik">Pekerjaan Geoteknik</div>
             </div>
             <div class="stat-glow geoteknik-glow"></div>
           </div>
@@ -325,7 +329,7 @@
             <div class="stat-icon">📊</div>
             <div class="stat-info">
               <div class="stat-value" id="stat-total">0</div>
-              <div class="stat-label">Total Pekerjaan</div>
+              <div class="stat-label" data-i18n="stat_total">Total Pekerjaan</div>
             </div>
             <div class="stat-glow total-glow"></div>
           </div>
@@ -338,7 +342,7 @@
             <div class="col-header nikel-header">
               <div class="col-title-wrap">
                 <span class="col-icon">🔩</span>
-                <span class="col-title">Nikel</span>
+                <span class="col-title" data-i18n="stream_nikel">Nikel</span>
               </div>
               <span class="col-badge nikel-badge" id="badge-nikel">0</span>
             </div>
@@ -355,7 +359,7 @@
             <div class="col-header emas-header">
               <div class="col-title-wrap">
                 <span class="col-icon">✨</span>
-                <span class="col-title">Emas</span>
+                <span class="col-title" data-i18n="stream_emas">Emas</span>
               </div>
               <span class="col-badge emas-badge" id="badge-emas">0</span>
             </div>
@@ -372,7 +376,7 @@
             <div class="col-header bauksit-header">
               <div class="col-title-wrap">
                 <span class="col-icon">🪨</span>
-                <span class="col-title">Bauksit</span>
+                <span class="col-title" data-i18n="stream_bauksit">Bauksit</span>
               </div>
               <span class="col-badge bauksit-badge" id="badge-bauksit">0</span>
             </div>
@@ -389,7 +393,7 @@
             <div class="col-header geoteknik-header">
               <div class="col-title-wrap">
                 <span class="col-icon">⛰️</span>
-                <span class="col-title">Geoteknik</span>
+                <span class="col-title" data-i18n="stream_geoteknik">Geoteknik</span>
               </div>
               <span class="col-badge geoteknik-badge" id="badge-geoteknik">0</span>
             </div>
@@ -407,10 +411,10 @@
       <section id="section-my-tasks" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Pekerjaan Saya</h2>
-            <p class="section-subtitle">Daftar pekerjaan yang Anda kelola</p>
+            <h2 class="section-title" data-i18n="title_my_tasks">Pekerjaan Saya</h2>
+            <p class="section-subtitle" data-i18n="sub_my_tasks">Daftar pekerjaan yang Anda kelola</p>
           </div>
-          <button class="btn-primary sm" onclick="showSection('add-task', document.getElementById('nav-add-task'))">+
+          <button class="btn-primary sm" onclick="showSection('add-task', document.getElementById('nav-add-task'))" data-i18n="btn_add_task">+
             Tambah Pekerjaan</button>
         </div>
         <div id="my-tasks-list" class="my-tasks-grid"></div>
@@ -420,42 +424,42 @@
       <section id="section-add-task" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Tambah Pekerjaan</h2>
-            <p class="section-subtitle">Input pekerjaan dan timeline progress</p>
+            <h2 class="section-title" data-i18n="title_add_task">Tambah Pekerjaan</h2>
+            <p class="section-subtitle" data-i18n="sub_add_task">Input pekerjaan dan timeline progress</p>
           </div>
         </div>
         <div class="add-task-container">
           <form id="task-form" class="task-form" onsubmit="handleAddTask(event)">
             <!-- Basic Info -->
             <div class="form-card">
-              <div class="form-card-title">📋 Informasi Pekerjaan</div>
+              <div class="form-card-title"><span data-i18n="lbl_job_info">📋 Informasi Pekerjaan</span></div>
               <div class="form-group">
-                <label class="form-label">Nama Pekerjaan <span class="required">*</span></label>
-                <input type="text" id="task-name" class="form-input" placeholder="Contoh: Survei Geologi Area X"
+                <label class="form-label"><span data-i18n="lbl_job_name">Nama Pekerjaan</span> <span class="required">*</span></label>
+                <input type="text" id="task-name" class="form-input" placeholder="Contoh: Survei Geologi Area X" data-i18n-ph="ph_job_name"
                   required />
               </div>
               <div class="form-group">
-                <label class="form-label">Deskripsi Pekerjaan <span class="required">*</span></label>
+                <label class="form-label"><span data-i18n="lbl_job_desc">Deskripsi Pekerjaan</span> <span class="required">*</span></label>
                 <textarea id="task-desc" class="form-input form-textarea"
-                  placeholder="Jelaskan detail pekerjaan yang dilakukan..." required rows="4"></textarea>
+                  placeholder="Jelaskan detail pekerjaan yang dilakukan..." data-i18n-ph="ph_job_desc" required rows="4"></textarea>
               </div>
 
               <!-- Jenis Pekerjaan -->
               <div class="form-group">
-                <label class="form-label">Jenis Pekerjaan <span class="required">*</span></label>
+                <label class="form-label"><span data-i18n="lbl_job_type">Jenis Pekerjaan</span> <span class="required">*</span></label>
                 <div class="job-type-toggle" id="job-type-toggle">
                   <button type="button" class="job-type-btn active" id="btn-individu" onclick="setJobType('Individu')">
                     <span class="job-type-icon">👤</span>
                     <div class="job-type-info">
-                      <span class="job-type-label">Individu</span>
-                      <span class="job-type-desc">Pekerjaan dikelola sendiri</span>
+                      <span class="job-type-label" data-i18n="lbl_individual">Individu</span>
+                      <span class="job-type-desc" data-i18n="desc_individual">Pekerjaan dikelola sendiri</span>
                     </div>
                   </button>
                   <button type="button" class="job-type-btn" id="btn-tim" onclick="setJobType('Tim')">
                     <span class="job-type-icon">👥</span>
                     <div class="job-type-info">
-                      <span class="job-type-label">Tim</span>
-                      <span class="job-type-desc">Dikerjakan bersama tim</span>
+                      <span class="job-type-label" data-i18n="lbl_team">Tim</span>
+                      <span class="job-type-desc" data-i18n="desc_team">Dikerjakan bersama tim</span>
                     </div>
                   </button>
                 </div>
@@ -465,16 +469,16 @@
               <!-- Tim Members Panel (hidden by default) -->
               <div id="team-members-panel" class="team-members-panel hidden">
                 <div class="team-panel-header">
-                  <span class="team-panel-title">👥 Anggota Tim</span>
-                  <span class="team-panel-hint">Tambahkan PIC tambahan dari daftar pengguna terdaftar</span>
+                  <span class="team-panel-title" data-i18n="lbl_team_members">👥 Anggota Tim</span>
+                  <span class="team-panel-hint" data-i18n="hint_team_members">Tambahkan PIC tambahan dari daftar pengguna terdaftar</span>
                 </div>
 
                 <!-- Filter by stream -->
                 <div class="team-filter-row">
-                  <label class="form-label" style="font-size:0.8rem; margin-bottom:0;">Filter Stream:</label>
+                  <label class="form-label" style="font-size:0.8rem; margin-bottom:0;"><span data-i18n="lbl_filter_stream">Filter Stream:</span></label>
                   <div class="team-stream-filters" id="team-stream-filters">
                     <button type="button" class="team-filter-btn active"
-                      onclick="filterTeamUsers('all', this)">Semua</button>
+                      onclick="filterTeamUsers('all', this)" data-i18n="btn_all">Semua</button>
                     <button type="button" class="team-filter-btn nikel-filter"
                       onclick="filterTeamUsers('Nikel', this)">🔩 Nikel</button>
                     <button type="button" class="team-filter-btn emas-filter" onclick="filterTeamUsers('Emas', this)">✨
@@ -489,7 +493,7 @@
                 <!-- Search box -->
                 <div class="input-wrap" style="margin-bottom:12px;">
                   <span class="input-icon">🔍</span>
-                  <input type="text" id="team-search" class="form-input" placeholder="Cari nama anggota..."
+                  <input type="text" id="team-search" class="form-input" placeholder="Cari nama anggota..." data-i18n-ph="ph_search_team"
                     oninput="renderTeamUserList()" />
                 </div>
 
@@ -498,7 +502,7 @@
 
                 <!-- Selected members -->
                 <div id="team-selected-wrap" class="team-selected-wrap hidden">
-                  <div class="team-selected-label">✅ Anggota Terpilih:</div>
+                  <div class="team-selected-label" data-i18n="lbl_selected_members">✅ Anggota Terpilih:</div>
                   <div id="team-selected-members" class="team-selected-members"></div>
                 </div>
               </div>
@@ -515,7 +519,7 @@
                   </select>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Status Pekerjaan <span class="required">*</span></label>
+                  <label class="form-label"><span data-i18n="lbl_job_status">Status Pekerjaan</span> <span class="required">*</span></label>
                   <select id="task-status" class="form-input form-select" required>
                     <option value="">Pilih Status</option>
                     <option value="Perencanaan">📝 Perencanaan</option>
@@ -528,16 +532,16 @@
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label">Lokasi / Area</label>
-                  <input type="text" id="task-location" class="form-input" placeholder="Contoh: Blok A, Pomalaa" />
+                  <label class="form-label" data-i18n="lbl_location">Lokasi / Area</label>
+                  <input type="text" id="task-location" class="form-input" placeholder="Contoh: Blok A, Pomalaa" data-i18n-ph="ph_location" />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Prioritas</label>
+                  <label class="form-label" data-i18n="lbl_priority">Prioritas</label>
                   <select id="task-priority" class="form-input form-select">
-                    <option value="Normal">Normal</option>
-                    <option value="Tinggi">Tinggi</option>
-                    <option value="Kritis">Kritis</option>
-                    <option value="Rendah">Rendah</option>
+                    <option value="Normal" data-i18n="opt_normal">Normal</option>
+                    <option value="Tinggi" data-i18n="opt_high">Tinggi</option>
+                    <option value="Kritis" data-i18n="opt_critical">Kritis</option>
+                    <option value="Rendah" data-i18n="opt_low">Rendah</option>
                   </select>
                 </div>
               </div>
@@ -545,19 +549,19 @@
 
             <!-- Timeline -->
             <div class="form-card">
-              <div class="form-card-title">📅 Timeline Pekerjaan</div>
+              <div class="form-card-title"><span data-i18n="lbl_timeline">📅 Timeline Pekerjaan</span></div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label">Tanggal Mulai <span class="required">*</span></label>
+                  <label class="form-label"><span data-i18n="lbl_start_date">Tanggal Mulai</span> <span class="required">*</span></label>
                   <input type="date" id="task-start" class="form-input" required />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Tanggal Selesai (Target) <span class="required">*</span></label>
+                  <label class="form-label"><span data-i18n="lbl_end_date">Tanggal Selesai (Target)</span> <span class="required">*</span></label>
                   <input type="date" id="task-end" class="form-input" required />
                 </div>
               </div>
               <div class="form-group">
-                <label class="form-label">Progress Pekerjaan: <span id="progress-value">0%</span></label>
+                <label class="form-label"><span data-i18n="lbl_progress">Progress Pekerjaan:</span> <span id="progress-value">0%</span></label>
                 <input type="range" id="task-progress" class="form-range" min="0" max="100" value="0"
                   oninput="updateProgressLabel(this.value)" />
                 <div class="progress-labels">
@@ -568,8 +572,8 @@
               <!-- Timeline Milestones -->
               <div class="milestones-section">
                 <div class="milestones-header">
-                  <span class="form-card-title" style="margin:0">🎯 Milestone / Tahapan</span>
-                  <button type="button" class="btn-add-milestone" onclick="addMilestone()">+ Tambah</button>
+                  <span class="form-card-title" style="margin:0"><span data-i18n="lbl_milestones">🎯 Milestone / Tahapan</span></span>
+                  <button type="button" class="btn-add-milestone" onclick="addMilestone()"><span data-i18n="btn_add">+ Tambah</span></button>
                 </div>
                 <div id="milestones-container"></div>
               </div>
@@ -578,9 +582,9 @@
             <!-- Submit -->
             <div class="form-actions">
               <button type="button" class="btn-secondary"
-                onclick="showSection('dashboard', document.getElementById('nav-dashboard'))">Batal</button>
+                onclick="showSection('dashboard', document.getElementById('nav-dashboard'))" data-i18n="btn_cancel">Batal</button>
               <button type="submit" class="btn-primary" id="task-submit-btn">
-                <span id="task-submit-label">Simpan Pekerjaan</span>
+                <span id="task-submit-label" data-i18n="btn_save_task">Simpan Pekerjaan</span>
                 <div class="btn-shine"></div>
               </button>
             </div>
@@ -597,10 +601,8 @@
           </div>
           <!-- View Toggle Tools -->
           <div class="view-toggle-wrap">
-            <button id="btn-stream-table" class="view-toggle-btn active" onclick="setStreamViewMode('table')">📋
-              Tabel</button>
-            <button id="btn-stream-cards" class="view-toggle-btn" onclick="setStreamViewMode('cards')">🗂️
-              Kartu</button>
+            <button id="btn-stream-table" class="view-toggle-btn active" onclick="setStreamViewMode('table')"><span data-i18n="btn_table_view">📋 Tabel</span></button>
+            <button id="btn-stream-cards" class="view-toggle-btn" onclick="setStreamViewMode('cards')"><span data-i18n="btn_card_view">🗂️ Kartu</span></button>
           </div>
         </div>
 
@@ -609,10 +611,10 @@
           <table class="manage-table">
             <thead>
               <tr>
-                <th>Pekerjaan</th>
-                <th>PIC</th>
-                <th>Timeline</th>
-                <th>Progress & Status</th>
+                <th data-i18n="th_job">Pekerjaan</th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_timeline">Timeline</th>
+                <th data-i18n="th_progress_status">Progress & Status</th>
               </tr>
             </thead>
             <tbody id="stream-filter-table-body">
@@ -629,21 +631,20 @@
       <section id="section-manage-tasks" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Kelola & Hapus Pekerjaan</h2>
-            <p class="section-subtitle">Daftar seluruh pekerjaan sistem (Mode Admin)</p>
+            <h2 class="section-title" data-i18n="title_manage_tasks">Kelola & Hapus Pekerjaan</h2>
+            <p class="section-subtitle" data-i18n="sub_manage_tasks">Daftar seluruh pekerjaan sistem (Mode Admin)</p>
           </div>
           <button class="btn-danger" id="btn-clear-all-tasks" style="padding: 8px 16px; font-size: 0.85rem;"
-            onclick="clearAllTasksConfirm()">⚠️
-            Kosongkan Semua Pekerjaan</button>
+            onclick="clearAllTasksConfirm()"><span data-i18n="btn_empty_tasks">⚠️ Kosongkan Semua Pekerjaan</span></button>
         </div>
 
         <div class="form-card" style="margin-bottom: 20px; padding: 20px;">
           <div style="display: flex; gap: 12px; align-items: center; width: 100%; flex-wrap: wrap;">
-            <input type="text" id="manage-search" class="form-input" placeholder="Cari nama pekerjaan atau PIC..."
+            <input type="text" id="manage-search" class="form-input" placeholder="Cari nama pekerjaan atau PIC..." data-i18n-ph="ph_search_manage"
               oninput="renderManageTasks()" style="padding-left: 14px; flex: 1; min-width: 200px;" />
             <select id="manage-filter-stream" class="form-input form-select" onchange="renderManageTasks()"
               style="width: 180px; padding-left: 14px;">
-              <option value="">Semua Stream</option>
+              <option value="" data-i18n="opt_all_streams">Semua Stream</option>
               <option value="Nikel">Nikel</option>
               <option value="Emas">Emas</option>
               <option value="Bauksit">Bauksit</option>
@@ -656,11 +657,11 @@
           <table class="manage-table">
             <thead>
               <tr>
-                <th>Nama Pekerjaan</th>
-                <th>Stream</th>
-                <th>PIC</th>
-                <th>Progress</th>
-                <th>Status</th>
+                <th data-i18n="th_job_name">Nama Pekerjaan</th>
+                <th data-i18n="th_stream">Stream</th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_progress">Progress</th>
+                <th data-i18n="th_status">Status</th>
                 <th style="text-align: right">Aksi</th>
               </tr>
             </thead>
@@ -675,8 +676,8 @@
       <section id="section-pic-list" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Daftar PIC</h2>
-            <p class="section-subtitle">Seluruh pengguna terdaftar beserta stream dan jabatan</p>
+            <h2 class="section-title" data-i18n="title_pic">Daftar PIC</h2>
+            <p class="section-subtitle" data-i18n="sub_pic">Seluruh pengguna terdaftar beserta stream dan jabatan</p>
           </div>
         </div>
 
@@ -688,12 +689,12 @@
           <div style="display: flex; gap: 12px; align-items: center; width: 100%; flex-wrap: wrap;">
             <div class="input-wrap" style="flex: 1; min-width: 200px;">
               <span class="input-icon">🔍</span>
-              <input type="text" id="pic-search" class="form-input" placeholder="Cari nama, jabatan, atau email..."
+              <input type="text" id="pic-search" class="form-input" placeholder="Cari nama, jabatan, atau email..." data-i18n-ph="ph_search_pic"
                 oninput="renderPicList()" />
             </div>
             <select id="pic-filter-stream" class="form-input form-select" onchange="renderPicList()"
               style="width: 180px; padding-left: 14px;">
-              <option value="">Semua Stream</option>
+              <option value="" data-i18n="opt_all_streams">Semua Stream</option>
               <option value="Nikel">🔩 Nikel</option>
               <option value="Emas">✨ Emas</option>
               <option value="Bauksit">🪨 Bauksit</option>
@@ -707,11 +708,11 @@
           <table class="manage-table">
             <thead>
               <tr>
-                <th>Nama PIC</th>
-                <th>Stream</th>
-                <th>Jabatan / Posisi</th>
-                <th>Email</th>
-                <th>Pekerjaan</th>
+                <th data-i18n="th_pic_name">Nama PIC</th>
+                <th data-i18n="th_stream">Stream</th>
+                <th data-i18n="th_position">Jabatan / Posisi</th>
+                <th data-i18n="th_email">Email</th>
+                <th data-i18n="th_job">Pekerjaan</th>
                 <th style="text-align: right">Aksi</th>
               </tr>
             </thead>
@@ -728,11 +729,11 @@
       <section id="section-backup" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">🛡️ Backup &amp; Restore Data</h2>
-            <p class="section-subtitle">Kelola backup data pekerjaan seluruh stream secara terpusat</p>
+            <h2 class="section-title" data-i18n="title_backup">🛡️ Backup &amp; Restore Data</h2>
+            <p class="section-subtitle" data-i18n="sub_backup">Kelola backup data pekerjaan seluruh stream secara terpusat</p>
           </div>
           <button class="btn-primary sm" onclick="triggerManualBackup()" id="btn-manual-backup">
-            <span>💾 Backup Sekarang</span>
+            <span data-i18n="btn_backup_now">💾 Backup Sekarang</span>
             <div class="btn-shine"></div>
           </button>
         </div>
@@ -773,17 +774,16 @@
           <!-- Download & SharePoint Card -->
           <div class="form-card backup-action-card">
             <div class="backup-action-icon">☁️</div>
-            <h3 class="backup-action-title">Upload ke SharePoint</h3>
-            <p class="backup-action-desc">Download file backup JSON, lalu upload secara manual ke folder SharePoint
-              ANTAM yang telah ditentukan.</p>
+            <h3 class="backup-action-title" data-i18n="lbl_upload_sharepoint">Upload ke SharePoint</h3>
+            <p class="backup-action-desc" data-i18n="desc_upload_sharepoint">Download file backup JSON, lalu upload secara manual ke folder SharePoint ANTAM yang telah ditentukan.</p>
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
               <button class="btn-primary" onclick="triggerManualBackup()" style="width: 100%;">
-                <span>💾 Download Backup JSON</span>
+                <span data-i18n="btn_download_backup">💾 Download Backup JSON</span>
                 <div class="btn-shine"></div>
               </button>
               <a href="https://antamcom-my.sharepoint.com/:f:/g/personal/juki_sembada_antam_com/IgBNZnd_6pPoSYIdcPadfIXqAYWT5YcWmxRpM9E-QGJzWKg?e=GsaSQI"
                 target="_blank" rel="noopener noreferrer" class="btn-sharepoint-link">
-                <span>🔗 Buka Folder SharePoint</span>
+                <span data-i18n="btn_open_sharepoint">🔗 Buka Folder SharePoint</span>
               </a>
             </div>
           </div>
@@ -791,31 +791,29 @@
           <!-- Restore Card -->
           <div class="form-card backup-action-card">
             <div class="backup-action-icon">🔄</div>
-            <h3 class="backup-action-title">Restore dari Backup</h3>
-            <p class="backup-action-desc">Upload file backup JSON yang sebelumnya didownload untuk memulihkan seluruh
-              data pekerjaan ke kondisi semula.</p>
+            <h3 class="backup-action-title" data-i18n="lbl_restore">Restore dari Backup</h3>
+            <p class="backup-action-desc" data-i18n="desc_restore">Upload file backup JSON yang sebelumnya didownload untuk memulihkan seluruh data pekerjaan ke kondisi semula.</p>
             <div style="margin-top: 16px;">
               <label class="btn-restore-upload" for="restore-file-input" id="restore-upload-label">
-                <span id="restore-file-name">📁 Pilih File Backup (.json)</span>
+                <span id="restore-file-name" data-i18n="btn_select_file">📁 Pilih File Backup (.json)</span>
               </label>
               <input type="file" id="restore-file-input" accept=".json" style="display:none"
                 onchange="handleRestoreFileSelect(event)" />
               <button class="btn-danger"
                 style="width: 100%; margin-top: 10px; padding: 10px 16px; font-size: 0.88rem; opacity: 0.4; cursor: not-allowed;"
                 id="btn-confirm-restore" disabled onclick="openRestoreConfirmModal()">
-                🔄 Restore Data Sekarang
-              </button>
+                <span data-i18n="btn_confirm_restore">🔄 Restore Data Sekarang</span></button>
             </div>
           </div>
         </div>
 
         <!-- Backup History Log -->
         <div class="form-card">
-          <div class="form-card-title">📋 Riwayat Backup</div>
+          <div class="form-card-title"><span data-i18n="lbl_backup_history">📋 Riwayat Backup</span></div>
           <div id="backup-history-list" class="backup-history-list">
             <div class="empty-state" style="padding: 30px;">
               <div class="empty-icon">📭</div>
-              <p>Belum ada riwayat backup yang tercatat.</p>
+              <p data-i18n="empty_backup">Belum ada riwayat backup yang tercatat.</p>
             </div>
           </div>
         </div>
@@ -825,11 +823,11 @@
       <section id="section-user-management" class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">👥 Kelola User</h2>
-            <p class="section-subtitle">Tambah, edit, approve, dan hapus akun pengguna sistem</p>
+            <h2 class="section-title" data-i18n="title_user">👥 Kelola User</h2>
+            <p class="section-subtitle" data-i18n="sub_user">Tambah, edit, approve, dan hapus akun pengguna sistem</p>
           </div>
           <button class="btn-primary sm" onclick="openAddUserModal()">
-            <span>➕ Tambah User</span>
+            <span data-i18n="btn_add_user">➕ Tambah User</span>
             <div class="btn-shine"></div>
           </button>
         </div>
@@ -839,12 +837,12 @@
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <div class="input-wrap" style="flex:1;min-width:200px;">
               <span class="input-icon">🔍</span>
-              <input type="text" id="um-search" class="form-input" placeholder="Cari nama, email, atau jabatan..."
+              <input type="text" id="um-search" class="form-input" placeholder="Cari nama, email, atau jabatan..." data-i18n-ph="ph_search_user"
                 oninput="renderUserManagement()" />
             </div>
             <select id="um-filter-stream" class="form-input form-select" onchange="renderUserManagement()"
               style="width:180px;">
-              <option value="">Semua Stream</option>
+              <option value="" data-i18n="opt_all_streams">Semua Stream</option>
               <option value="Nikel">🔩 Nikel</option>
               <option value="Emas">✨ Emas</option>
               <option value="Bauksit">🪨 Bauksit</option>
@@ -858,12 +856,12 @@
           <table class="manage-table">
             <thead>
               <tr>
-                <th>Pengguna</th>
-                <th>Role</th>
-                <th>Stream</th>
+                <th data-i18n="th_user">Pengguna</th>
+                <th data-i18n="th_role">Role</th>
+                <th data-i18n="th_stream">Stream</th>
                 <th>Jabatan</th>
-                <th>Status</th>
-                <th>Terdaftar</th>
+                <th data-i18n="th_status">Status</th>
+                <th data-i18n="th_registered">Terdaftar</th>
                 <th style="text-align:right">Aksi</th>
               </tr>
             </thead>
@@ -894,7 +892,7 @@
         <h3>Hapus Pekerjaan?</h3>
         <p>Tindakan ini tidak dapat dibatalkan.</p>
         <div class="delete-actions">
-          <button class="btn-secondary" onclick="closeDeleteModal()">Batal</button>
+          <button class="btn-secondary" onclick="closeDeleteModal()" data-i18n="btn_cancel">Batal</button>
           <button class="btn-danger" onclick="confirmDelete()">Ya, Hapus</button>
         </div>
       </div>
@@ -912,7 +910,7 @@
         <h3>Hapus PIC?</h3>
         <p id="delete-pic-warning">Tindakan ini tidak dapat dibatalkan.</p>
         <div class="delete-actions">
-          <button class="btn-secondary" onclick="closeDeletePicModal()">Batal</button>
+          <button class="btn-secondary" onclick="closeDeletePicModal()" data-i18n="btn_cancel">Batal</button>
           <button class="btn-danger" onclick="confirmDeletePic()">Ya, Hapus PIC</button>
         </div>
       </div>
@@ -932,7 +930,7 @@
           ⚠️ Semua perubahan data setelah waktu backup akan hilang.
         </div>
         <div class="delete-actions">
-          <button class="btn-secondary" onclick="closeRestoreConfirmModal()">Batal</button>
+          <button class="btn-secondary" onclick="closeRestoreConfirmModal()" data-i18n="btn_cancel">Batal</button>
           <button class="btn-danger" onclick="confirmRestoreData()">✅ Ya, Restore Sekarang</button>
         </div>
       </div>
@@ -998,6 +996,7 @@
     </div>
   </div>
 
+  <script src="lang.js"></script>
   <script src="app.js"></script>
   <script src="ai-assistant.js"></script>
 
@@ -1005,22 +1004,21 @@
   <div id="um-modal" class="modal-overlay hidden" onclick="closeUmModalOutside(event)">
     <div class="modal-box" style="max-width:600px;">
       <button class="modal-close" onclick="closeUmModal()">✕</button>
-      <h2 id="um-modal-title" style="margin:0 0 20px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">➕
-        Tambah User Baru</h2>
+      <h2 id="um-modal-title" style="margin:0 0 20px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);"><span data-i18n="modal_add_user">➕ Tambah User Baru</span></h2>
       <form id="um-form" onsubmit="handleUmSubmit(event)">
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Nama Lengkap <span class="required">*</span></label>
             <div class="input-wrap">
               <span class="input-icon">👤</span>
-              <input type="text" id="um-name" class="form-input" placeholder="Nama lengkap" required />
+              <input type="text" id="um-name" class="form-input" placeholder="Nama lengkap" data-i18n-ph="ph_fullname" required />
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Jabatan / Posisi <span class="required">*</span></label>
             <div class="input-wrap">
               <span class="input-icon">💼</span>
-              <input type="text" id="um-position" class="form-input" placeholder="Contoh: Geologist" required />
+              <input type="text" id="um-position" class="form-input" placeholder="Contoh: Geologist" data-i18n-ph="ph_position" required />
             </div>
           </div>
         </div>
@@ -1028,7 +1026,7 @@
           <label class="form-label">Email Korporat <span class="label-hint">(@antam.com)</span></label>
           <div class="input-wrap">
             <span class="input-icon">✉</span>
-            <input type="email" id="um-email" class="form-input" placeholder="nama@antam.com" required />
+            <input type="email" id="um-email" class="form-input" placeholder="nama@antam.com" data-i18n-ph="ph_email" required />
           </div>
         </div>
         <div class="form-group">
@@ -1062,16 +1060,15 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Status Akun</label>
+            <label class="form-label" data-i18n="lbl_account_status">Status Akun</label>
             <select id="um-approved" class="form-input form-select">
-              <option value="1">✅ Aktif (Approved)</option>
-              <option value="0">⏳ Pending (Belum Approved)</option>
+              <option value="1" data-i18n="opt_active">✅ Aktif (Approved)</option>
+              <option value="0" data-i18n="opt_pending">⏳ Pending (Belum Approved)</option>
             </select>
           </div>
         </div>
         <div class="form-group" id="um-password-row">
-          <label class="form-label">Password <span id="um-pass-hint" class="label-hint">(kosongkan jika tidak ingin
-              mengubah)</span></label>
+          <label class="form-label">Password <span id="um-pass-hint" class="label-hint" data-i18n="hint_password">(kosongkan jika tidak ingin mengubah)</span></label>
           <div class="input-wrap">
             <span class="input-icon">🔒</span>
             <input type="password" id="um-password" class="form-input" placeholder="Min. 6 karakter" minlength="6" />
@@ -1080,9 +1077,9 @@
         </div>
         <div id="um-modal-error" class="form-error hidden"></div>
         <div class="form-actions" style="margin-top:20px;">
-          <button type="button" class="btn-secondary" onclick="closeUmModal()">Batal</button>
+          <button type="button" class="btn-secondary" onclick="closeUmModal()" data-i18n="btn_cancel">Batal</button>
           <button type="submit" class="btn-primary">
-            <span id="um-modal-submit-label">Simpan User</span>
+            <span id="um-modal-submit-label" data-i18n="btn_save_user">Simpan User</span>
             <div class="btn-shine"></div>
           </button>
         </div>

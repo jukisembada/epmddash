@@ -100,7 +100,7 @@ const AI_ASSISTANT = (() => {
 
     const synth = window.speechSynthesis;
     let voices = synth.getVoices();
-    
+
     // Fallback: wait briefly if voices are not yet loaded
     if (voices.length === 0) {
       await new Promise(res => {
@@ -420,7 +420,7 @@ const AI_ASSISTANT = (() => {
         isWakeListening = false;
         console.error('Wake Word Error: Microphone access is blocked by browser or MS Teams (Iframe/Manifest issue).', e.error);
         if (typeof showToast === 'function') {
-           showToast('Izin mikrofon diblokir. Wake Word DARO dinonaktifkan.', 'warning');
+          showToast('Izin mikrofon diblokir. Wake Word DARO dinonaktifkan.', 'warning');
         }
       }
     };
