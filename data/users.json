@@ -7,13 +7,5 @@
     "password": "bismillah",
     "role": "superadmin",
     "approved": true
-  },
-  {
-    "name": "bs",
-    "position": "mgm",
-    "email": "bs@antam.com",
-    "stream": "Management",
-    "password": "123456",
-    "approved": true
   }
 ]

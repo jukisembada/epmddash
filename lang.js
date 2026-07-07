@@ -9,6 +9,7 @@ const translations = {
     menu_pic_list: "Daftar PIC",
     menu_backup: "Backup & Restore",
     menu_manage_user: "Kelola User",
+    menu_audit_log: "Audit Log",
     stream_label: "STREAM",
     stream_nikel: "Nikel",
     stream_emas: "Emas",
@@ -51,6 +52,8 @@ const translations = {
     sub_backup: "Kelola backup data pekerjaan seluruh stream secara terpusat",
     title_user: "👥 Kelola User",
     sub_user: "Tambah, edit, approve, dan hapus akun pengguna sistem",
+    title_audit: "📜 Audit Log",
+    sub_audit: "Riwayat perubahan data sistem (Superadmin Only)",
     sub_stream_filter: "Daftar pekerjaan aktif pada stream",
 
     // Auth Page
@@ -61,6 +64,7 @@ const translations = {
     lbl_email: "Email Korporat",
     lbl_password: "Password",
     btn_login: "Masuk",
+    btn_clear_audit: "Hapus Log",
     auth_no_account: "Belum punya akun?",
     auth_register_now: "Daftar sekarang",
     lbl_fullname: "Nama Lengkap",
@@ -129,8 +133,12 @@ const translations = {
     th_action: "Aksi",
     ph_search_pic: "Cari nama, jabatan, atau email...",
     th_pic_name: "Nama PIC",
-    th_position: "Jabatan / Posisi",
-    th_email: "Email",
+    th_job_pos: "Jabatan & Stream",
+    th_registered: "Terdaftar",
+    th_waktu: "Waktu",
+    th_user: "User (Who)",
+    th_action: "Aksi (What)",
+    th_detail: "Detail",
     
     // Backup & User
     btn_backup_now: "💾 Backup Sekarang",
@@ -177,6 +185,7 @@ const translations = {
     menu_pic_list: "PIC List",
     menu_backup: "Backup & Restore",
     menu_manage_user: "Manage Users",
+    menu_audit_log: "Audit Log",
     stream_label: "STREAM",
     stream_nikel: "Nickel",
     stream_emas: "Gold",
@@ -219,6 +228,8 @@ const translations = {
     sub_backup: "Manage data backups centrally for all streams",
     title_user: "👥 Manage Users",
     sub_user: "Add, edit, approve, and delete system user accounts",
+    title_audit: "📜 Audit Log",
+    sub_audit: "System data changes history (Superadmin Only)",
     sub_stream_filter: "List of active tasks on stream",
 
     // Auth Page
@@ -229,6 +240,7 @@ const translations = {
     lbl_email: "Corporate Email",
     lbl_password: "Password",
     btn_login: "Login",
+    btn_clear_audit: "Clear Log",
     auth_no_account: "Don't have an account?",
     auth_register_now: "Register now",
     lbl_fullname: "Full Name",
@@ -297,8 +309,12 @@ const translations = {
     th_action: "Action",
     ph_search_pic: "Search name, position, or email...",
     th_pic_name: "PIC Name",
-    th_position: "Position / Title",
-    th_email: "Email",
+    th_job_pos: "Position & Stream",
+    th_registered: "Registered",
+    th_waktu: "Time",
+    th_user: "User (Who)",
+    th_action: "Action (What)",
+    th_detail: "Detail",
     
     // Backup & User
     btn_backup_now: "💾 Backup Now",

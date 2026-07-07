@@ -70,6 +70,7 @@ const initialUsers = [{
 let db = {
   users: [],
   tasks: [],
+  auditLogs: [],
   currentUser: JSON.parse(localStorage.getItem('antam_current_user')) || null
 };
 
@@ -107,6 +108,7 @@ async function apiPost(endpoint, data, lsKey) {
 
 async function saveUsersToServer(users) { return apiPost('/api/users', users, 'antam_users'); }
 async function saveTasksToServer(tasks) { return apiPost('/api/tasks', tasks, 'antam_tasks'); }
+async function saveAuditToServer(logs) { return apiPost('/api/audit', logs, 'antam_audit'); }
 
 async function checkServerStatus() {
   if (!SERVER_MODE) return false;
@@ -127,6 +129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- Muat data dari server (atau localStorage jika offline / file://) ----
   db.users = await apiGet('/api/users', 'antam_users', [...initialUsers]);
   db.tasks = await apiGet('/api/tasks', 'antam_tasks', []);
+  db.auditLogs = await apiGet('/api/audit', 'antam_audit', []);
 
   // Pastikan superadmin selalu ada
   const saIdx = db.users.findIndex(u => u.email.toLowerCase() === SUPERADMIN_EMAIL.toLowerCase());
@@ -168,6 +171,8 @@ function saveToStorage(key, data) {
     saveUsersToServer(data).then(() => syncDataVersion());
   } else if (key === 'tasks') {
     saveTasksToServer(data).then(() => syncDataVersion());
+  } else if (key === 'audit') {
+    saveAuditToServer(data).then(() => syncDataVersion());
   } else if (key === 'current_user') {
     localStorage.setItem('antam_current_user', JSON.stringify(data));
   }
@@ -235,14 +240,17 @@ function stopRealtimeSync() {
 async function refreshDataFromServer() {
   const newTasks = await apiGet('/api/tasks', 'antam_tasks', []);
   const newUsers = await apiGet('/api/users', 'antam_users', [...initialUsers]);
+  const newAudit = await apiGet('/api/audit', 'antam_audit', []);
 
   // Update in-memory database
   db.tasks = newTasks;
   db.users = newUsers;
+  db.auditLogs = newAudit;
 
   // Also update localStorage mirrors
   localStorage.setItem('antam_tasks', JSON.stringify(newTasks));
   localStorage.setItem('antam_users', JSON.stringify(newUsers));
+  localStorage.setItem('antam_audit', JSON.stringify(newAudit));
 
   // Re-render whatever section is currently active
   refreshActiveView();
@@ -554,6 +562,7 @@ function showSection(sectionId, navElement) {
   else if (sectionId === "pic-list") crumb = typeof translateStr === 'function' ? translateStr('menu_pic_list') : "Daftar PIC";
   else if (sectionId === "backup") crumb = typeof translateStr === 'function' ? translateStr('menu_backup') : "Backup & Restore";
   else if (sectionId === "user-management") crumb = typeof translateStr === 'function' ? translateStr('menu_manage_user') : "Kelola User";
+  else if (sectionId === "audit-log") crumb = typeof translateStr === 'function' ? translateStr('menu_audit_log') : "Audit Log";
   document.getElementById("breadcrumb").textContent = crumb;
 
 
@@ -569,6 +578,8 @@ function showSection(sectionId, navElement) {
     resetTaskForm();
   } else if (sectionId === "backup") {
     renderBackupSection();
+  } else if (sectionId === "audit-log") {
+    renderAuditLog();
   }
 
   // Close mobile sidebar if open
@@ -1118,6 +1129,7 @@ function handleAddTask(e) {
         progress: progress, milestones: milestones,
         jobType: jobType, jobCategory: jobCategory, teamMembers: teamMembers
       });
+      logAction("EDIT_TASK", "Memperbarui pekerjaan: " + name);
       showToast("Pekerjaan berhasil diperbarui!", "success");
     }
   } else {
@@ -1135,6 +1147,7 @@ function handleAddTask(e) {
       createdAt: new Date().toISOString()
     };
     db.tasks.push(newTask);
+    logAction("ADD_TASK", "Membuat pekerjaan baru: " + name);
     showToast("Pekerjaan baru berhasil diunggah!", "success");
   }
 
@@ -1400,6 +1413,7 @@ async function submitComment(taskId) {
   });
 
   try {
+    logAction("ADD_COMMENT", "Menambahkan komentar pada pekerjaan ID: " + taskId);
     saveToStorage("tasks", db.tasks); // Optimistic UI
     
     // We update on server if possible
@@ -1457,6 +1471,7 @@ function confirmDelete() {
   }
 
   db.tasks = db.tasks.filter(t => t.id !== taskToDeleteId);
+  logAction("DELETE_TASK", "Menghapus pekerjaan dengan ID: " + taskToDeleteId);
   saveToStorage("tasks", db.tasks);
 
   showToast("Pekerjaan berhasil dihapus.", "success");
@@ -1723,6 +1738,7 @@ function approvePic(email) {
   if (!user) return;
 
   user.approved = true;
+  logAction("APPROVE_USER", "Menyetujui pendaftaran akun: " + user.email);
   saveToStorage("users", db.users);
 
   // Show Toast
@@ -1793,6 +1809,7 @@ function confirmDeletePic() {
 
   // Remove user from db.users
   db.users = db.users.filter(function (u) { return u.email.toLowerCase() !== email; });
+  logAction("DELETE_USER", "Menghapus akun user/PIC: " + email);
   saveToStorage('users', db.users);
 
   // Remove from teamMembers in all tasks
@@ -1821,6 +1838,7 @@ function clearAllTasksConfirm() {
     const confirmSecond = confirm("⚠️ Tindakan ini bersifat permanen dan tidak dapat dibatalkan. Konfirmasi penghapusan?");
     if (confirmSecond) {
       db.tasks = [];
+      logAction("CLEAR_TASKS", "Mengosongkan seluruh pekerjaan sistem");
       saveToStorage("tasks", db.tasks);
       showToast("Seluruh pekerjaan berhasil dibersihkan.", "success");
       renderDashboard();
@@ -1884,7 +1902,8 @@ function performBackup(isAuto) {
     exportedBy: db.currentUser ? db.currentUser.email : 'system-auto',
     isAutoBackup: isAuto,
     tasks: db.tasks,
-    users: db.users
+    users: db.users,
+    auditLogs: db.auditLogs
   };
 
   var json = JSON.stringify(backupData, null, 2);
@@ -2159,6 +2178,13 @@ function confirmRestoreData() {
     saveToStorage('users', db.users);
   }
 
+  // Restore audit logs
+  if (pendingRestoreData.auditLogs && Array.isArray(pendingRestoreData.auditLogs)) {
+    db.auditLogs = pendingRestoreData.auditLogs;
+    saveToStorage('audit', db.auditLogs);
+  }
+
+  logAction("RESTORE_SYSTEM", "Memulihkan sistem dari file backup JSON");
   closeRestoreConfirmModal();
 
   // Reset file input
@@ -2349,6 +2375,7 @@ async function handleUmSubmit(e) {
     db.users[idx].role = role;
     db.users[idx].approved = approved;
     if (pass) db.users[idx].password = pass; // update password hanya jika diisi
+    logAction("EDIT_USER", "Memperbarui data user: " + email);
     await saveUsersToServer(db.users);
     showToast('User ' + name + ' berhasil diperbarui!', 'success');
   } else {
@@ -2364,6 +2391,7 @@ async function handleUmSubmit(e) {
     }
     const newUser = { name, email, position: pos, stream, password: pass, role, approved, createdAt: new Date().toISOString() };
     db.users.push(newUser);
+    logAction("ADD_USER", "Menambahkan user baru: " + email);
     await saveUsersToServer(db.users);
     showToast('User ' + name + ' berhasil ditambahkan!', 'success');
   }
@@ -2372,4 +2400,75 @@ async function handleUmSubmit(e) {
   renderUserManagement();
   renderPicList(); // refresh daftar PIC juga
 }
+
+// ==========================================================================
+// AUDIT LOG SYSTEM
+// ==========================================================================
+
+function logAction(action, detail) {
+  if (!db.currentUser) return;
+  
+  const currentLang = localStorage.getItem('preferredLanguage') || 'id';
+  
+  const newLog = {
+    id: Date.now().toString(),
+    timestamp: new Date().toISOString(),
+    user: db.currentUser.name,
+    action: action,
+    detail: detail
+  };
+  db.auditLogs.unshift(newLog); // Add to beginning
+  // Limit to 500 logs to prevent memory overflow
+  if (db.auditLogs.length > 500) db.auditLogs.pop();
+  saveToStorage('audit', db.auditLogs);
+}
+
+function renderAuditLog() {
+  const tbody = document.getElementById("audit-log-body");
+  if (!tbody) return;
+  
+  const search = document.getElementById("audit-search") ? document.getElementById("audit-search").value.toLowerCase() : '';
+  
+  let filtered = db.auditLogs;
+  if (search) {
+    filtered = filtered.filter(l => 
+      l.user.toLowerCase().includes(search) || 
+      l.action.toLowerCase().includes(search) || 
+      l.detail.toLowerCase().includes(search)
+    );
+  }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="text-center">Belum ada riwayat aktivitas</td></tr>`;
+    return;
+  }
+
+  const currentLang = localStorage.getItem('preferredLanguage') || 'id';
+  const locale = currentLang === 'en' ? 'en-US' : 'id-ID';
+
+  tbody.innerHTML = filtered.map(l => {
+    const timeFormatted = new Date(l.timestamp).toLocaleString(locale, {
+      year: 'numeric', month: 'short', day: 'numeric', 
+      hour: '2-digit', minute:'2-digit', second:'2-digit'
+    });
+    return `
+      <tr>
+        <td style="font-size:0.85rem; color:var(--text-muted);">${timeFormatted}</td>
+        <td style="font-weight:600;">${escapeHTML(l.user)}</td>
+        <td><span class="task-card-badge" style="background:var(--bg-hover); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${escapeHTML(l.action)}</span></td>
+        <td style="font-size:0.9rem;">${escapeHTML(l.detail)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+window.clearAuditLog = function() {
+  if (confirm("Apakah Anda yakin ingin menghapus SELURUH riwayat audit log? Aksi ini tidak dapat dibatalkan.")) {
+    db.auditLogs = [];
+    saveToStorage('audit', db.auditLogs);
+    renderAuditLog();
+    showToast("Audit log berhasil dikosongkan.", "success");
+    logAction("CLEAR_AUDIT", "Mengosongkan seluruh riwayat audit log");
+  }
+};
 
