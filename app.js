@@ -4,6 +4,38 @@
 
 const SUPERADMIN_EMAIL = 'juki.sembada@antam.com';
 
+// Theme Management
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  
+  document.documentElement.setAttribute('data-theme', newTheme);
+  localStorage.setItem('preferredTheme', newTheme);
+  
+  const themeIcon = document.getElementById('theme-icon');
+  if (themeIcon) {
+    themeIcon.textContent = newTheme === 'light' ? '☀️' : '🌙';
+  }
+}
+
+function initTheme() {
+  const savedTheme = localStorage.getItem('preferredTheme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  
+  // Also set icon on DOMContentLoaded or immediately if DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeIcon) themeIcon.textContent = savedTheme === 'light' ? '☀️' : '🌙';
+    });
+  } else {
+    const themeIcon = document.getElementById('theme-icon');
+    if (themeIcon) themeIcon.textContent = savedTheme === 'light' ? '☀️' : '🌙';
+  }
+}
+
+initTheme();
+
 // Deteksi mode: server HTTP atau file://
 const SERVER_MODE = location.protocol !== 'file:';
 

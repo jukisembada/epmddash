@@ -267,6 +267,11 @@
           <div class="breadcrumb" id="breadcrumb">Dashboard</div>
         </div>
         <div class="topbar-right">
+          <div class="theme-switcher" style="display: flex; align-items: center; margin-right: 16px;">
+            <button id="theme-toggle" onclick="toggleTheme()" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer; border-radius: 6px; padding: 4px 10px; min-height: 32px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
+              <span id="theme-icon">🌙</span>
+            </button>
+          </div>
           <div class="lang-switcher" style="display: flex; align-items: center; margin-right: 16px;">
             <select id="lang-select" onchange="changeLanguage(this.value)" class="form-input form-select" style="padding: 4px 28px 4px 10px; height: auto; min-height: 32px; font-size: 0.8rem; background-color: var(--card-bg); border-color: var(--border-color); color: var(--text-primary); cursor: pointer; border-radius: 6px;">
               <option value="id">🇮🇩 ID</option>
