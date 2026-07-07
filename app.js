@@ -653,7 +653,10 @@ function createTaskCard(task) {
   wrapper.innerHTML = `
     <div class="task-card-header">
       <div class="task-card-title">${escapeHTML(task.name)}</div>
-      <span class="task-card-badge ${statusClass}">${task.status}</span>
+      <div style="display:flex; gap:6px;">
+        ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
+        <span class="task-card-badge ${statusClass}">${task.status}</span>
+      </div>
     </div>
     <p class="task-card-desc">${escapeHTML(task.desc)}</p>
     <div class="task-card-progress-bar">
@@ -703,7 +706,10 @@ function renderMyTasks() {
     cardWrap.innerHTML = `
       <div class="task-card-header" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">
         <div class="task-card-title">${escapeHTML(task.name)}</div>
-        <span class="task-card-badge ${statusClass}">${task.status}</span>
+        <div style="display:flex; gap:6px;">
+          ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
+          <span class="task-card-badge ${statusClass}">${task.status}</span>
+        </div>
       </div>
       <p class="task-card-desc" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.desc)}</p>
       <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
@@ -795,7 +801,10 @@ function renderStreamFilteredList(stream) {
     cardWrap.innerHTML = `
       <div class="task-card-header">
         <div class="task-card-title">${escapeHTML(task.name)}</div>
-        <span class="task-card-badge ${statusClass}">${task.status}</span>
+        <div style="display:flex; gap:6px;">
+          ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
+          <span class="task-card-badge ${statusClass}">${task.status}</span>
+        </div>
       </div>
       <p class="task-card-desc">${escapeHTML(task.desc)}</p>
       <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
@@ -823,8 +832,11 @@ function renderStreamFilteredList(stream) {
 
     tr.innerHTML = `
       <td>
-        <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary); margin-bottom: 4px;">
-          ${escapeHTML(task.name)}
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary);">
+            ${escapeHTML(task.name)}
+          </div>
+          ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1); padding: 2px 8px;">${task.jobCategory}</span>` : ''}
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
           ${escapeHTML(task.desc)}
@@ -895,8 +907,9 @@ function resetTaskForm() {
   document.getElementById("progress-value").textContent = "0%";
   document.getElementById("milestones-container").innerHTML = "";
 
-  // Reset job type to Individu
+  // Reset job type to Individu and Category to KPI
   setJobType('Individu');
+  setJobCategory('KPI');
   selectedTeamMembers = [];
   updateSelectedMembersDisplay();
 
@@ -929,6 +942,13 @@ function setJobType(type) {
     panel.classList.add('hidden');
   }
 }
+
+function setJobCategory(cat) {
+  document.getElementById('task-job-category').value = cat;
+  document.getElementById('btn-kpi').classList.toggle('active', cat === 'KPI');
+  document.getElementById('btn-non-kpi').classList.toggle('active', cat === 'Non-KPI');
+}
+
 
 function filterTeamUsers(stream, btn) {
   teamFilterStream = stream;
@@ -1043,6 +1063,7 @@ function handleAddTask(e) {
   const end = document.getElementById("task-end").value;
   const progress = parseInt(document.getElementById("task-progress").value);
   const jobType = document.getElementById("task-job-type").value || 'Individu';
+  const jobCategory = document.getElementById("task-job-category").value || 'KPI';
   const teamMembers = jobType === 'Tim' ? selectedTeamMembers.slice() : [];
 
   // Gather milestones
@@ -1064,7 +1085,7 @@ function handleAddTask(e) {
         name: name, desc: desc, stream: stream, status: status,
         location: location, priority: priority, start: start, end: end,
         progress: progress, milestones: milestones,
-        jobType: jobType, teamMembers: teamMembers
+        jobType: jobType, jobCategory: jobCategory, teamMembers: teamMembers
       });
       showToast("Pekerjaan berhasil diperbarui!", "success");
     }
@@ -1073,7 +1094,7 @@ function handleAddTask(e) {
       id: "task-" + Date.now(),
       name: name, desc: desc, stream: stream, status: status,
       location: location, priority: priority, start: start, end: end,
-      progress: progress, jobType: jobType, teamMembers: teamMembers,
+      progress: progress, jobType: jobType, jobCategory: jobCategory, teamMembers: teamMembers,
       pic: {
         name: db.currentUser.name,
         email: db.currentUser.email,
@@ -1118,9 +1139,10 @@ function editTask(id) {
   document.getElementById("task-progress").value = task.progress;
   document.getElementById("progress-value").textContent = task.progress + "%";
 
-  // Restore job type & team members
+  // Restore job type & team members & category
   selectedTeamMembers = task.teamMembers ? task.teamMembers.slice() : [];
   setJobType(task.jobType || 'Individu');
+  setJobCategory(task.jobCategory || 'KPI');
   updateSelectedMembersDisplay();
 
   // Re-build milestones list
@@ -1173,9 +1195,11 @@ function openTaskDetail(id) {
     milestonesHTML = `<p style="font-size:0.85rem; color:var(--text-muted); font-style:italic">Tidak ada milestone khusus.</p>`;
   }
 
-  // Build team/job-type section
+  // Build team/job-type & category section
   const jobType = task.jobType || 'Individu';
   const teamChip = '<span class="task-type-chip ' + jobType.toLowerCase() + '">' + (jobType === 'Tim' ? '👥' : '👤') + ' ' + jobType + '</span>';
+  const jobCategory = task.jobCategory || '';
+  const categoryChip = jobCategory ? '<span class="task-type-chip" style="background:var(--border-color); color:var(--text-primary);">' + jobCategory + '</span>' : '';
 
   let teamSectionHTML = '';
   if (jobType === 'Tim' && task.teamMembers && task.teamMembers.length > 0) {
@@ -1198,7 +1222,7 @@ function openTaskDetail(id) {
     '<div class="detail-header">' +
     '<div class="detail-stream-wrap">' +
     '<span class="user-stream-tag ' + streamClass + '">' + task.stream + '</span>' +
-    '<div style="display:flex;gap:6px;align-items:center;">' + teamChip + '<span class="task-card-badge ' + statusClass + '">' + task.status + '</span></div>' +
+    '<div style="display:flex;gap:6px;align-items:center;">' + teamChip + categoryChip + '<span class="task-card-badge ' + statusClass + '">' + task.status + '</span></div>' +
     '</div>' +
     '<h2 class="detail-title">' + escapeHTML(task.name) + '</h2>' +
     '<div class="detail-meta-row">' +
@@ -1449,10 +1473,13 @@ function renderManageTasks() {
       ? '<button class="btn-table-delete" onclick="askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>'
       : '<button class="btn-table-delete" disabled style="opacity:0.3;cursor:not-allowed;" title="Hanya dapat menghapus pekerjaan dari stream Anda">🔒 Hapus</button>';
 
+    const categoryTag = task.jobCategory ? '<span class="task-type-chip" style="background:var(--border-color); color:var(--text-primary); margin-left:6px;">' + task.jobCategory + '</span>' : '';
+
     tr.innerHTML =
       '<td style="cursor:pointer" onclick="openTaskDetail(\'' + task.id + '\')">' +
       '<div style="font-weight:600;margin-bottom:4px;">' + escapeHTML(task.name) + '</div>' +
       '<span class="task-type-chip ' + taskJobType.toLowerCase() + '">' + (taskJobType === 'Tim' ? '👥' : '👤') + ' ' + taskJobType + '</span>' +
+      categoryTag +
       '</td>' +
       '<td><span class="user-stream-tag ' + task.stream.toLowerCase() + '-tag">' + task.stream + '</span></td>' +
       '<td>' +

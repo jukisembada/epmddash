@@ -465,6 +465,28 @@
                 </div>
                 <input type="hidden" id="task-job-type" value="Individu" />
               </div>
+              
+              <!-- Kategori Pekerjaan (KPI/Non-KPI) -->
+              <div class="form-group">
+                <label class="form-label"><span data-i18n="lbl_job_category">Kategori Pekerjaan</span> <span class="required">*</span></label>
+                <div class="job-type-toggle" id="job-category-toggle">
+                  <button type="button" class="job-type-btn active" id="btn-kpi" onclick="setJobCategory('KPI')">
+                    <span class="job-type-icon">🎯</span>
+                    <div class="job-type-info">
+                      <span class="job-type-label">KPI</span>
+                      <span class="job-type-desc" data-i18n="desc_kpi">Target Kinerja Utama</span>
+                    </div>
+                  </button>
+                  <button type="button" class="job-type-btn" id="btn-non-kpi" onclick="setJobCategory('Non-KPI')">
+                    <span class="job-type-icon">📋</span>
+                    <div class="job-type-info">
+                      <span class="job-type-label">Non-KPI</span>
+                      <span class="job-type-desc" data-i18n="desc_non_kpi">Tugas Rutin / Tambahan</span>
+                    </div>
+                  </button>
+                </div>
+                <input type="hidden" id="task-job-category" value="KPI" />
+              </div>
 
               <!-- Tim Members Panel (hidden by default) -->
               <div id="team-members-panel" class="team-members-panel hidden">
