@@ -190,13 +190,28 @@ app.post('/api/forgot-password', async (req, res) => {
       const portNum = parseInt(process.env.SMTP_PORT) || 587;
       const isSecure = portNum === 465 || String(process.env.SMTP_SECURE).toLowerCase() === 'true';
       
+      // Resolve SMTP_HOST to IPv4 manually to completely bypass IPv6 ENETUNREACH issues
+      let resolvedHost = process.env.SMTP_HOST;
+      try {
+        const dnsPromises = require('dns').promises;
+        const ipv4Addresses = await dnsPromises.resolve4(process.env.SMTP_HOST);
+        if (ipv4Addresses && ipv4Addresses.length > 0) {
+          resolvedHost = ipv4Addresses[0];
+        }
+      } catch (dnsErr) {
+        console.warn("Manual DNS IPv4 resolution failed, falling back to host:", dnsErr);
+      }
+      
       transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
+        host: resolvedHost,
         port: portNum,
         secure: isSecure,
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS
+        },
+        tls: {
+          servername: process.env.SMTP_HOST // Required when host is an IP address
         },
         connectionTimeout: 10000, // Timeout dalam 10 detik agar tidak menggantung (hang) selamanya
         greetingTimeout: 10000
