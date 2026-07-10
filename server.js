@@ -235,13 +235,28 @@ app.post('/api/forgot-password', async (req, res) => {
       const portNum = parseInt(process.env.SMTP_PORT) || 587;
       const isSecure = portNum === 465 || String(process.env.SMTP_SECURE).toLowerCase() === 'true';
 
+      // Paksa resolve ke IPv4 agar tidak ENETUNREACH di cloud hosting (Railway/Render)
+      let smtpHost = process.env.SMTP_HOST;
+      try {
+        const resolved = await dns.promises.resolve4(process.env.SMTP_HOST);
+        if (resolved && resolved.length > 0) {
+          smtpHost = resolved[0];
+          console.log(`[SMTP] Resolved ${process.env.SMTP_HOST} → ${smtpHost} (IPv4)`);
+        }
+      } catch (e) {
+        console.warn('[SMTP] IPv4 resolve gagal, pakai hostname asli:', e.message);
+      }
+
       transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
+        host: smtpHost,
         port: portNum,
         secure: isSecure,
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS
+        },
+        tls: {
+          servername: process.env.SMTP_HOST  // Wajib untuk validasi sertifikat SSL saat host berupa IP
         },
         connectionTimeout: 10000,
         greetingTimeout: 10000
