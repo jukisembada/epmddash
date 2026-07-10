@@ -227,7 +227,7 @@ app.post('/api/forgot-password', async (req, res) => {
     res.json({ success: true, message: 'Password telah dikirim ke email Anda.' });
   } catch (error) {
     console.error("Error sending email:", error);
-    res.status(500).json({ error: 'Gagal mengirim email pemulihan.' });
+    res.status(500).json({ error: 'Gagal: ' + error.message });
   }
 });
 
