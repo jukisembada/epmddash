@@ -524,7 +524,6 @@ async function handleForgotPassword(e) {
     submitBtn.disabled = false;
   }
 }
-}
 
 // ---- Password Requests (Superadmin) ----
 function openPasswordRequestsModal() {
