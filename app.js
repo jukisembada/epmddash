@@ -524,6 +524,86 @@ async function handleForgotPassword(e) {
     submitBtn.disabled = false;
   }
 }
+}
+
+// ---- Password Requests (Superadmin) ----
+function openPasswordRequestsModal() {
+  document.getElementById("password-requests-modal").classList.remove("hidden");
+  loadPasswordRequests();
+}
+
+function closePasswordRequestsModal() {
+  document.getElementById("password-requests-modal").classList.add("hidden");
+}
+
+function closePasswordRequestsModalOutside(e) {
+  if (e.target.id === "password-requests-modal") {
+    closePasswordRequestsModal();
+  }
+}
+
+async function loadPasswordRequests() {
+  if (!SERVER_MODE) return;
+  const tbody = document.getElementById("password-requests-body");
+  const badge = document.getElementById("pass-req-badge");
+  
+  try {
+    const r = await fetch('/api/password-requests');
+    if (!r.ok) return;
+    const reqs = await r.json();
+    
+    if (badge) {
+      if (reqs.length > 0) {
+        badge.textContent = reqs.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+    
+    if (!tbody) return;
+    
+    if (reqs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permintaan.</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = '';
+    reqs.forEach(req => {
+      const tr = document.createElement('tr');
+      const subject = encodeURIComponent("Pemulihan Password - Dashboard MRD-MRE");
+      const bodyText = encodeURIComponent(`Halo ${req.name},\n\nBerikut adalah password akun Anda: ${req.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard MRD-MRE ANTAM`);
+      const mailtoLink = `mailto:${req.email}?subject=${subject}&body=${bodyText}`;
+      
+      tr.innerHTML = `
+        <td>
+          <div style="font-weight:600;font-size:0.9rem;">${escapeHTML(req.name)}</div>
+          <div style="font-size:0.77rem;color:var(--text-muted);">${escapeHTML(req.email)}</div>
+        </td>
+        <td>
+          <div style="font-size:0.85rem;">${escapeHTML(req.position)}</div>
+          <span class="user-stream-tag ${req.stream.toLowerCase()}-tag">${req.stream}</span>
+        </td>
+        <td style="text-align:center;">
+          <a href="${mailtoLink}" target="_blank" class="btn-primary sm" onclick="markPasswordRequestDone('${req.id}')" style="display:inline-block; text-decoration:none;">📧 Kirim via Outlook</a>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch(e) {
+    console.error("Gagal load password requests:", e);
+  }
+}
+
+async function markPasswordRequestDone(id) {
+  if (!SERVER_MODE) return;
+  try {
+    await fetch('/api/password-requests/' + id, { method: 'DELETE' });
+    setTimeout(loadPasswordRequests, 1000); // Reload after 1 sec
+  } catch(e) {
+    console.error(e);
+  }
+}
 // ------------------------------
 
 function closeEmailSimulation() {
@@ -2295,6 +2375,11 @@ function showUserManagement(navElement) {
 
   document.getElementById('breadcrumb').textContent = typeof translateStr === 'function' ? translateStr('menu_manage_user') : 'Kelola User';
   renderUserManagement();
+  
+  if (typeof loadPasswordRequests === 'function') {
+    loadPasswordRequests(); // update the badge if there are any requests
+  }
+  
   document.body.classList.remove('sidebar-open');
 }
 

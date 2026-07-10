@@ -173,128 +173,57 @@ app.post('/api/users/add', (req, res) => {
   res.json(ok ? { success: true, user: newUser } : { error: 'Gagal menyimpan' });
 });
 
-// POST /api/forgot-password — kirim password ke email
-app.post('/api/forgot-password', async (req, res) => {
+// POST /api/forgot-password — simpan permintaan pemulihan password untuk Superadmin
+app.post('/api/forgot-password', (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: 'Email diperlukan' });
 
   let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
   const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
-  if (!user) return res.status(404).json({ error: 'Email tidak terdaftar' });
+  if (!user) return res.status(404).json({ error: 'Email tidak terdaftar dalam sistem.' });
 
-  const emailHtml = `
-    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0d1117; border-radius: 16px; overflow: hidden; border: 1px solid #1e2a3a;">
-      <div style="background: linear-gradient(135deg, #d4a017, #b8860b); padding: 24px; text-align: center;">
-        <h2 style="margin: 0; color: #0d1117; font-size: 1.3rem;">🔐 Pemulihan Password</h2>
-        <p style="margin: 6px 0 0; color: #1a1a1a; font-size: 0.85rem;">Dashboard MRD-MRE ANTAM</p>
-      </div>
-      <div style="padding: 30px;">
-        <p style="color: #c9d1d9; font-size: 0.95rem; margin: 0 0 20px;">Halo <strong style="color: #ffffff;">${user.name}</strong>,</p>
-        <p style="color: #8b949e; font-size: 0.9rem; margin: 0 0 16px;">Berikut adalah password akun Anda:</p>
-        <div style="background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 20px;">
-          <span style="font-size: 1.4rem; font-weight: 700; color: #d4a017; letter-spacing: 2px;">${user.password}</span>
-        </div>
-        <p style="color: #8b949e; font-size: 0.85rem; margin: 0 0 6px;">Silakan login menggunakan password tersebut.</p>
-        <hr style="border: 0; border-top: 1px solid #21262d; margin: 20px 0;" />
-        <p style="color: #484f58; font-size: 0.75rem; margin: 0; font-style: italic;">Email ini dikirim otomatis oleh sistem Dashboard MRD-MRE ANTAM. Jangan bagikan password Anda kepada siapapun.</p>
-      </div>
-    </div>`;
+  // Simpan permintaan ke file password-requests.json
+  const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
+  let requests = readJSON(REQUESTS_FILE, []);
 
-  const emailText = `Halo ${user.name},\n\nPassword akun Anda adalah: ${user.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard MRD-MRE ANTAM`;
-
-  try {
-    // === METODE 1: Resend HTTP API (untuk Railway/cloud — tidak diblokir port-nya) ===
-    if (process.env.RESEND_API_KEY) {
-      const { Resend } = require('resend');
-      const resend = new Resend(process.env.RESEND_API_KEY);
-
-      const fromAddr = process.env.RESEND_FROM || 'Dashboard ANTAM <onboarding@resend.dev>';
-
-      const { data, error: resendErr } = await resend.emails.send({
-        from: fromAddr,
-        to: [email],
-        subject: 'Pemulihan Password - Dashboard MRD-MRE',
-        html: emailHtml,
-        text: emailText,
-      });
-
-      if (resendErr) {
-        console.error("Resend error:", resendErr);
-        return res.status(500).json({ error: 'Gagal: ' + resendErr.message });
-      }
-
-      console.log("Email terkirim via Resend:", data.id);
-      return res.json({ success: true, message: 'Password telah dikirim ke email Anda.' });
-    }
-
-    // === METODE 2: Nodemailer SMTP (untuk localhost / server dengan akses SMTP) ===
-    let transporter;
-
-    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-      const portNum = parseInt(process.env.SMTP_PORT) || 587;
-      const isSecure = portNum === 465 || String(process.env.SMTP_SECURE).toLowerCase() === 'true';
-
-      // Paksa resolve ke IPv4 agar tidak ENETUNREACH di cloud hosting (Railway/Render)
-      let smtpHost = process.env.SMTP_HOST;
-      try {
-        const resolved = await dns.promises.resolve4(process.env.SMTP_HOST);
-        if (resolved && resolved.length > 0) {
-          smtpHost = resolved[0];
-          console.log(`[SMTP] Resolved ${process.env.SMTP_HOST} → ${smtpHost} (IPv4)`);
-        }
-      } catch (e) {
-        console.warn('[SMTP] IPv4 resolve gagal, pakai hostname asli:', e.message);
-      }
-
-      transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: portNum,
-        secure: isSecure,
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS
-        },
-        tls: {
-          servername: process.env.SMTP_HOST  // Wajib untuk validasi sertifikat SSL saat host berupa IP
-        },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000
-      });
-    } else {
-      // Fallback ke Ethereal Email (Mode Testing)
-      let testAccount = await nodemailer.createTestAccount();
-      transporter = nodemailer.createTransport({
-        host: "smtp.ethereal.email",
-        port: 587,
-        secure: false,
-        auth: {
-          user: testAccount.user,
-          pass: testAccount.pass,
-        },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000
-      });
-    }
-
-    let info = await transporter.sendMail({
-      from: `"Admin Antam MRD-MRE" <${process.env.SMTP_USER || 'noreply@antam.com'}>`,
-      to: email,
-      subject: "Pemulihan Password - Dashboard MRD-MRE",
-      text: emailText,
-      html: emailHtml
-    });
-
-    console.log("Email terkirim via SMTP: %s", info.messageId);
-    if (!process.env.SMTP_HOST) {
-      console.log("Preview email: %s", nodemailer.getTestMessageUrl(info));
-    }
-
-    res.json({ success: true, message: 'Password telah dikirim ke email Anda.' });
-  } catch (error) {
-    console.error("Error sending email:", error);
-    res.status(500).json({ error: 'Gagal: ' + error.message });
+  // Cek apakah sudah ada permintaan pending dari email yang sama
+  const existing = requests.find(r => r.email.toLowerCase() === email.toLowerCase() && r.status === 'pending');
+  if (existing) {
+    return res.json({ success: true, message: 'Permintaan pemulihan password Anda sudah terkirim ke Superadmin. Mohon tunggu.' });
   }
+
+  requests.push({
+    id: Date.now().toString(),
+    email: user.email,
+    name: user.name,
+    password: user.password,
+    position: user.position,
+    stream: user.stream,
+    status: 'pending',
+    requestedAt: new Date().toISOString()
+  });
+
+  writeJSON(REQUESTS_FILE, requests);
+  console.log(`[FORGOT] Permintaan pemulihan password dari: ${user.email}`);
+
+  res.json({ success: true, message: 'Permintaan berhasil dikirim ke Superadmin. Password akan dikirimkan ke email Anda melalui Outlook.' });
+});
+
+// GET /api/password-requests — ambil daftar permintaan pemulihan password (untuk Superadmin)
+app.get('/api/password-requests', (req, res) => {
+  const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
+  const requests = readJSON(REQUESTS_FILE, []);
+  res.json(requests);
+});
+
+// DELETE /api/password-requests/:id — hapus/tandai permintaan sudah diproses
+app.delete('/api/password-requests/:id', (req, res) => {
+  const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
+  let requests = readJSON(REQUESTS_FILE, []);
+  requests = requests.filter(r => r.id !== req.params.id);
+  writeJSON(REQUESTS_FILE, requests);
+  res.json({ success: true });
 });
 
 // ---- API: Tasks ------------------------------------------------------------

@@ -932,10 +932,16 @@
             <h2 class="section-title" data-i18n="title_user">👥 Kelola User</h2>
             <p class="section-subtitle" data-i18n="sub_user">Tambah, edit, approve, dan hapus akun pengguna sistem</p>
           </div>
-          <button class="btn-primary sm" onclick="openAddUserModal()">
-            <span data-i18n="btn_add_user">➕ Tambah User</span>
-            <div class="btn-shine"></div>
-          </button>
+          <div style="display:flex; gap:10px;">
+            <button class="btn-secondary sm" onclick="openPasswordRequestsModal()" style="position:relative;">
+              <span data-i18n="btn_pass_req">🔑 Permintaan Password</span>
+              <span id="pass-req-badge" class="badge-count hidden" style="position:absolute; top:-5px; right:-5px; background:#ef4444; color:#fff; border-radius:50%; width:20px; height:20px; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:bold;">0</span>
+            </button>
+            <button class="btn-primary sm" onclick="openAddUserModal()">
+              <span data-i18n="btn_add_user">➕ Tambah User</span>
+              <div class="btn-shine"></div>
+            </button>
+          </div>
         </div>
 
         <!-- Filter & Search -->
@@ -1128,6 +1134,31 @@
           <div class="btn-shine"></div>
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ PASSWORD REQUESTS MODAL (SUPERADMIN) ============ -->
+  <div id="password-requests-modal" class="modal-overlay hidden" onclick="closePasswordRequestsModalOutside(event)">
+    <div class="modal-box" style="max-width: 750px; padding: 30px;">
+      <button class="modal-close" onclick="closePasswordRequestsModal()">✕</button>
+      
+      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">🔑 Permintaan Lupa Password</h2>
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">Daftar user yang meminta pemulihan password. Klik tombol "Kirim via Outlook" untuk mengirimkan email secara manual.</p>
+      
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="data-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th style="text-align:left;">Nama & Email</th>
+              <th style="text-align:left;">Posisi / Stream</th>
+              <th style="text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="password-requests-body">
+            <!-- Data requests akan dirender di sini -->
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
