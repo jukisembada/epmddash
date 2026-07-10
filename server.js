@@ -181,14 +181,19 @@ app.post('/api/forgot-password', async (req, res) => {
     let transporter;
     
     if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+      const portNum = parseInt(process.env.SMTP_PORT) || 587;
+      const isSecure = portNum === 465 || String(process.env.SMTP_SECURE).toLowerCase() === 'true';
+      
       transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT || 587,
-        secure: process.env.SMTP_SECURE === 'true',
+        port: portNum,
+        secure: isSecure,
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS
-        }
+        },
+        connectionTimeout: 10000, // Timeout dalam 10 detik agar tidak menggantung (hang) selamanya
+        greetingTimeout: 10000
       });
     } else {
       // Fallback ke Ethereal Email (Mode Testing)
@@ -201,6 +206,8 @@ app.post('/api/forgot-password', async (req, res) => {
           user: testAccount.user, 
           pass: testAccount.pass, 
         },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000
       });
     }
 
