@@ -183,37 +183,67 @@ app.post('/api/forgot-password', async (req, res) => {
 
   if (!user) return res.status(404).json({ error: 'Email tidak terdaftar' });
 
+  const emailHtml = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0d1117; border-radius: 16px; overflow: hidden; border: 1px solid #1e2a3a;">
+      <div style="background: linear-gradient(135deg, #d4a017, #b8860b); padding: 24px; text-align: center;">
+        <h2 style="margin: 0; color: #0d1117; font-size: 1.3rem;">🔐 Pemulihan Password</h2>
+        <p style="margin: 6px 0 0; color: #1a1a1a; font-size: 0.85rem;">Dashboard MRD-MRE ANTAM</p>
+      </div>
+      <div style="padding: 30px;">
+        <p style="color: #c9d1d9; font-size: 0.95rem; margin: 0 0 20px;">Halo <strong style="color: #ffffff;">${user.name}</strong>,</p>
+        <p style="color: #8b949e; font-size: 0.9rem; margin: 0 0 16px;">Berikut adalah password akun Anda:</p>
+        <div style="background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 20px;">
+          <span style="font-size: 1.4rem; font-weight: 700; color: #d4a017; letter-spacing: 2px;">${user.password}</span>
+        </div>
+        <p style="color: #8b949e; font-size: 0.85rem; margin: 0 0 6px;">Silakan login menggunakan password tersebut.</p>
+        <hr style="border: 0; border-top: 1px solid #21262d; margin: 20px 0;" />
+        <p style="color: #484f58; font-size: 0.75rem; margin: 0; font-style: italic;">Email ini dikirim otomatis oleh sistem Dashboard MRD-MRE ANTAM. Jangan bagikan password Anda kepada siapapun.</p>
+      </div>
+    </div>`;
+
+  const emailText = `Halo ${user.name},\n\nPassword akun Anda adalah: ${user.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard MRD-MRE ANTAM`;
+
   try {
+    // === METODE 1: Resend HTTP API (untuk Railway/cloud — tidak diblokir port-nya) ===
+    if (process.env.RESEND_API_KEY) {
+      const { Resend } = require('resend');
+      const resend = new Resend(process.env.RESEND_API_KEY);
+
+      const fromAddr = process.env.RESEND_FROM || 'Dashboard ANTAM <onboarding@resend.dev>';
+
+      const { data, error: resendErr } = await resend.emails.send({
+        from: fromAddr,
+        to: [email],
+        subject: 'Pemulihan Password - Dashboard MRD-MRE',
+        html: emailHtml,
+        text: emailText,
+      });
+
+      if (resendErr) {
+        console.error("Resend error:", resendErr);
+        return res.status(500).json({ error: 'Gagal: ' + resendErr.message });
+      }
+
+      console.log("Email terkirim via Resend:", data.id);
+      return res.json({ success: true, message: 'Password telah dikirim ke email Anda.' });
+    }
+
+    // === METODE 2: Nodemailer SMTP (untuk localhost / server dengan akses SMTP) ===
     let transporter;
-    
+
     if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
       const portNum = parseInt(process.env.SMTP_PORT) || 587;
       const isSecure = portNum === 465 || String(process.env.SMTP_SECURE).toLowerCase() === 'true';
-      
-      // Resolve SMTP_HOST to IPv4 manually to completely bypass IPv6 ENETUNREACH issues
-      let resolvedHost = process.env.SMTP_HOST;
-      try {
-        const dnsPromises = require('dns').promises;
-        const ipv4Addresses = await dnsPromises.resolve4(process.env.SMTP_HOST);
-        if (ipv4Addresses && ipv4Addresses.length > 0) {
-          resolvedHost = ipv4Addresses[0];
-        }
-      } catch (dnsErr) {
-        console.warn("Manual DNS IPv4 resolution failed, falling back to host:", dnsErr);
-      }
-      
+
       transporter = nodemailer.createTransport({
-        host: resolvedHost,
+        host: process.env.SMTP_HOST,
         port: portNum,
         secure: isSecure,
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS
         },
-        tls: {
-          servername: process.env.SMTP_HOST // Required when host is an IP address
-        },
-        connectionTimeout: 10000, // Timeout dalam 10 detik agar tidak menggantung (hang) selamanya
+        connectionTimeout: 10000,
         greetingTimeout: 10000
       });
     } else {
@@ -222,10 +252,10 @@ app.post('/api/forgot-password', async (req, res) => {
       transporter = nodemailer.createTransport({
         host: "smtp.ethereal.email",
         port: 587,
-        secure: false, 
+        secure: false,
         auth: {
-          user: testAccount.user, 
-          pass: testAccount.pass, 
+          user: testAccount.user,
+          pass: testAccount.pass,
         },
         connectionTimeout: 10000,
         greetingTimeout: 10000
@@ -233,14 +263,14 @@ app.post('/api/forgot-password', async (req, res) => {
     }
 
     let info = await transporter.sendMail({
-      from: '"Admin Antam MRD-MRE" <noreply@antam.com>',
+      from: `"Admin Antam MRD-MRE" <${process.env.SMTP_USER || 'noreply@antam.com'}>`,
       to: email,
       subject: "Pemulihan Password - Dashboard MRD-MRE",
-      text: `Halo ${user.name},\n\nPassword akun Anda adalah: ${user.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard`,
-      html: `<p>Halo <b>${user.name}</b>,</p><p>Password akun Anda adalah: <b style="font-size: 16px; color: #d32f2f;">${user.password}</b></p><p>Silakan login menggunakan password tersebut.</p><p>Salam,<br>Admin Dashboard</p>`
+      text: emailText,
+      html: emailHtml
     });
 
-    console.log("Email terkirim: %s", info.messageId);
+    console.log("Email terkirim via SMTP: %s", info.messageId);
     if (!process.env.SMTP_HOST) {
       console.log("Preview email: %s", nodemailer.getTestMessageUrl(info));
     }
