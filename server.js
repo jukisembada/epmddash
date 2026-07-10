@@ -8,6 +8,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -164,6 +165,63 @@ app.post('/api/users/add', (req, res) => {
   users.push(newUser);
   const ok = writeJSON(USERS_FILE, users);
   res.json(ok ? { success: true, user: newUser } : { error: 'Gagal menyimpan' });
+});
+
+// POST /api/forgot-password — kirim password ke email
+app.post('/api/forgot-password', async (req, res) => {
+  const { email } = req.body;
+  if (!email) return res.status(400).json({ error: 'Email diperlukan' });
+
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+  if (!user) return res.status(404).json({ error: 'Email tidak terdaftar' });
+
+  try {
+    let transporter;
+    
+    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+      transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: process.env.SMTP_PORT || 587,
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS
+        }
+      });
+    } else {
+      // Fallback ke Ethereal Email (Mode Testing)
+      let testAccount = await nodemailer.createTestAccount();
+      transporter = nodemailer.createTransport({
+        host: "smtp.ethereal.email",
+        port: 587,
+        secure: false, 
+        auth: {
+          user: testAccount.user, 
+          pass: testAccount.pass, 
+        },
+      });
+    }
+
+    let info = await transporter.sendMail({
+      from: '"Admin Antam MRD-MRE" <noreply@antam.com>',
+      to: email,
+      subject: "Pemulihan Password - Dashboard MRD-MRE",
+      text: `Halo ${user.name},\n\nPassword akun Anda adalah: ${user.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard`,
+      html: `<p>Halo <b>${user.name}</b>,</p><p>Password akun Anda adalah: <b style="font-size: 16px; color: #d32f2f;">${user.password}</b></p><p>Silakan login menggunakan password tersebut.</p><p>Salam,<br>Admin Dashboard</p>`
+    });
+
+    console.log("Email terkirim: %s", info.messageId);
+    if (!process.env.SMTP_HOST) {
+      console.log("Preview email: %s", nodemailer.getTestMessageUrl(info));
+    }
+
+    res.json({ success: true, message: 'Password telah dikirim ke email Anda.' });
+  } catch (error) {
+    console.error("Error sending email:", error);
+    res.status(500).json({ error: 'Gagal mengirim email pemulihan.' });
+  }
 });
 
 // ---- API: Tasks ------------------------------------------------------------

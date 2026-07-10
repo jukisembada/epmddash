@@ -94,6 +94,9 @@
                   data-i18n-ph="ph_pass_login" required />
                 <button type="button" class="toggle-pass" onclick="togglePass('login-password', this)">👁</button>
               </div>
+              <div style="text-align: right; margin-top: 8px;">
+                <a href="#" onclick="event.preventDefault(); showForgotPasswordModal();" style="font-size: 0.85rem; color: var(--primary-color); text-decoration: none; font-weight: 500;" data-i18n="auth_forgot_pass">Lupa Password?</a>
+              </div>
             </div>
             <div id="login-error" class="form-error hidden"></div>
             <button type="submit" class="btn-primary">
@@ -1096,6 +1099,35 @@
         style="background: #121826; padding: 16px 24px; border-top: 1px solid var(--border-color); text-align: right;">
         <button class="btn-primary sm" onclick="closeEmailSimulation()" style="margin: 0;">Tutup</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ FORGOT PASSWORD MODAL ============ -->
+  <div id="forgot-password-modal" class="modal-overlay hidden" onclick="closeForgotPasswordModalOutside(event)">
+    <div class="modal-box" style="max-width: 420px; padding: 30px;">
+      <button class="modal-close" onclick="closeForgotPasswordModal()">✕</button>
+      
+      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);" data-i18n="title_forgot_pass">Lupa Password</h2>
+      
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;" data-i18n="desc_forgot_pass">Masukkan email korporat Anda. Kami akan mengirimkan password Anda ke email tersebut.</p>
+      
+      <form id="forgot-password-form" onsubmit="handleForgotPassword(event)">
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" data-i18n="lbl_email">Email Korporat</label>
+          <div class="input-wrap">
+            <span class="input-icon">✉</span>
+            <input type="email" id="forgot-email" class="form-input" placeholder="nama@antam.com" required />
+          </div>
+        </div>
+        
+        <div id="forgot-error" class="form-error hidden" style="margin-bottom: 15px;"></div>
+        <div id="forgot-success" class="form-success hidden" style="color: #4caf50; font-size: 0.85rem; margin-bottom: 15px; background: rgba(76, 175, 80, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(76, 175, 80, 0.3);"></div>
+        
+        <button type="submit" class="btn-primary" id="btn-forgot-submit" style="width: 100%;">
+          <span data-i18n="btn_send_pass">Kirim Password</span>
+          <div class="btn-shine"></div>
+        </button>
+      </form>
     </div>
   </div>
 

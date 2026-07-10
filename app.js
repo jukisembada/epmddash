@@ -455,6 +455,76 @@ function handleLogin(e) {
   }
 }
 
+// ---- Forgot Password Flow ----
+function showForgotPasswordModal() {
+  document.getElementById("forgot-password-modal").classList.remove("hidden");
+  document.getElementById("forgot-email").value = "";
+  document.getElementById("forgot-error").classList.add("hidden");
+  document.getElementById("forgot-success").classList.add("hidden");
+}
+
+function closeForgotPasswordModal() {
+  document.getElementById("forgot-password-modal").classList.add("hidden");
+}
+
+function closeForgotPasswordModalOutside(e) {
+  if (e.target.id === "forgot-password-modal") {
+    closeForgotPasswordModal();
+  }
+}
+
+async function handleForgotPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById("forgot-email").value.trim();
+  const errorDiv = document.getElementById("forgot-error");
+  const successDiv = document.getElementById("forgot-success");
+  const submitBtn = document.getElementById("btn-forgot-submit");
+  
+  errorDiv.classList.add("hidden");
+  successDiv.classList.add("hidden");
+  
+  if (!email.endsWith("@antam.com")) {
+    errorDiv.textContent = typeof translateStr === "function" ? translateStr("err_email_domain") : "Email harus menggunakan domain korporat @antam.com";
+    errorDiv.classList.remove("hidden");
+    return;
+  }
+  
+  if (!SERVER_MODE) {
+      errorDiv.textContent = "Fitur ini memerlukan koneksi server.";
+      errorDiv.classList.remove("hidden");
+      return;
+  }
+  
+  const btnOriginalText = submitBtn.innerHTML;
+  submitBtn.innerHTML = '<span>Memproses...</span>';
+  submitBtn.disabled = true;
+
+  try {
+    const r = await fetch('/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    
+    const res = await r.json();
+    
+    if (r.ok && res.success) {
+      successDiv.textContent = res.message || "Password telah dikirim.";
+      successDiv.classList.remove("hidden");
+      document.getElementById("forgot-email").value = "";
+    } else {
+      errorDiv.textContent = res.error || "Gagal memproses.";
+      errorDiv.classList.remove("hidden");
+    }
+  } catch (error) {
+    errorDiv.textContent = "Terjadi kesalahan koneksi.";
+    errorDiv.classList.remove("hidden");
+  } finally {
+    submitBtn.innerHTML = btnOriginalText;
+    submitBtn.disabled = false;
+  }
+}
+// ------------------------------
 
 function closeEmailSimulation() {
   document.getElementById("email-simulation-modal").classList.add("hidden");
