@@ -691,7 +691,7 @@ function toggleSidebar() {
   document.body.classList.toggle("sidebar-open");
 }
 
-function showSection(sectionId, navElement) {
+function showSection(sectionId, navElement, isRefresh = false) {
   // Hide all sections
   document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
 
@@ -722,8 +722,8 @@ function showSection(sectionId, navElement) {
     renderManageTasks();
   } else if (sectionId === "pic-list") {
     renderPicList();
-  } else if (sectionId === "add-task" && !editingTaskId) {
-    // If opening fresh Add Task form, reset it
+  } else if (sectionId === "add-task" && !editingTaskId && !isRefresh) {
+    // If opening fresh Add Task form (not just refreshing), reset it
     resetTaskForm();
   } else if (sectionId === "backup") {
     renderBackupSection();
@@ -781,7 +781,7 @@ function refreshActiveView() {
       showUserManagement(activeNav);
     } else {
       const activeNav = document.querySelector('.nav-item.active');
-      showSection(sectionId, activeNav);
+      showSection(sectionId, activeNav, true);
     }
   }
 }
