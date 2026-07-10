@@ -9,6 +9,12 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const dns = require('dns');
+
+// Fix untuk IPv6 ENETUNREACH error di Railway/Vercel (Node 17+)
+if (dns.setDefaultResultOrder) {
+  dns.setDefaultResultOrder('ipv4first');
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
