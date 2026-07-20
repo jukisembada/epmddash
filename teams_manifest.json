@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "manifestVersion": "1.17",
   "id": "f3b6c231-1b92-4b2a-8c54-48f5db9abcf0",
-  "packageName": "com.antam.mrdmre.dashboard",
   "developer": {
     "name": "ANTAM MRD-MRE",
     "websiteUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/",
