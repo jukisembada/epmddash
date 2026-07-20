@@ -1,0 +1,44 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "version": "1.0.0",
+  "manifestVersion": "1.17",
+  "id": "f3b6c231-1b92-4b2a-8c54-48f5db9abcf0",
+  "packageName": "com.antam.mrdmre.dashboard",
+  "developer": {
+    "name": "ANTAM MRD-MRE",
+    "websiteUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/",
+    "privacyUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/",
+    "termsOfUseUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "Rekonsiliasi Dashboard",
+    "full": "ANTAM MRD-MRE Reconciliation Dashboard"
+  },
+  "description": {
+    "short": "Dashboard Rekonsiliasi Produksi Tambang",
+    "full": "Dashboard interaktif untuk mengelola dan merekonsiliasi data produksi tambang secara terpusat."
+  },
+  "accentColor": "#0055A5",
+  "staticTabs": [
+    {
+      "entityId": "dashboard",
+      "name": "Dashboard",
+      "contentUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/",
+      "websiteUrl": "https://dashboard-mrd-mre-epmd-antam.up.railway.app/",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "dashboard-mrd-mre-epmd-antam.up.railway.app"
+  ]
+}
