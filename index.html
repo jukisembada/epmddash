@@ -4,16 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ANTAM MRD-MRE | Dashboard Pekerjaan</title>
+  <title>ANTAM EPMD Dashboard | Dashboard Pekerjaan</title>
   <meta name="description"
-    content="Dashboard Pekerjaan MRD-MRE PT ANTAM Tbk - Monitoring pekerjaan stream Nikel, Emas, Bauksit, dan Geoteknik" />
+    content="EPMD Dashboard PT ANTAM Tbk - Monitoring pekerjaan stream Nikel, Emas, Bauksit, Geoteknik, dan GGD" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="ai-assistant.css" />
+  <!-- AI Assistant (DARO) - Dinonaktifkan -->
+  <!-- <link rel="stylesheet" href="ai-assistant.css" /> -->
 </head>
 
 <body>
@@ -27,7 +28,7 @@
           <span class="logo-text-main">ANTAM</span>
         </div>
       </div>
-      <p class="splash-subtitle">MRD-MRE Dashboard</p>
+      <p class="splash-subtitle">EPMD Dashboard</p>
       <div class="splash-bar">
         <div class="splash-bar-fill"></div>
       </div>
@@ -51,17 +52,19 @@
             </div>
             <div class="brand-name">
               <span class="brand-main">ANTAM</span>
-              <span class="brand-sub">MRD-MRE</span>
+              <span class="brand-sub">EPMD Dashboard</span>
             </div>
           </div>
           <h1 class="auth-headline" data-i18n="auth_headline">Dashboard<br />Pekerjaan<br /><em>Terpadu</em></h1>
-          <p class="auth-desc" data-i18n="auth_desc">Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit, dan
-            Geoteknik dalam satu platform terintegrasi.</p>
+          <p class="auth-desc" data-i18n="auth_desc">Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit,
+            Geoteknik, dan
+            GGD dalam satu platform terintegrasi.</p>
           <div class="auth-streams">
             <div class="stream-badge nikel">🔩 Nikel</div>
             <div class="stream-badge emas">✨ Emas</div>
             <div class="stream-badge bauksit">🪨 Bauksit</div>
             <div class="stream-badge geoteknik">⛰️ Geoteknik</div>
+            <div class="stream-badge ggd">🧭 GGD</div>
           </div>
         </div>
 
@@ -95,7 +98,9 @@
                 <button type="button" class="toggle-pass" onclick="togglePass('login-password', this)">👁</button>
               </div>
               <div style="text-align: right; margin-top: 8px;">
-                <a href="#" onclick="event.preventDefault(); showForgotPasswordModal();" style="font-size: 0.85rem; color: var(--primary-color); text-decoration: none; font-weight: 500;" data-i18n="auth_forgot_pass">Lupa Password?</a>
+                <a href="#" onclick="event.preventDefault(); showForgotPasswordModal();"
+                  style="font-size: 0.85rem; color: var(--primary-color); text-decoration: none; font-weight: 500;"
+                  data-i18n="auth_forgot_pass">Lupa Password?</a>
               </div>
             </div>
             <div id="login-error" class="form-error hidden"></div>
@@ -155,6 +160,10 @@
                   <div class="stream-opt-icon">⛰️</div>
                   <div class="stream-opt-name" data-i18n="stream_geoteknik">Geoteknik</div>
                 </div>
+                <div class="stream-option ggd-opt" data-stream="GGD" onclick="selectStream(this)">
+                  <div class="stream-opt-icon">🧭</div>
+                  <div class="stream-opt-name" data-i18n="stream_ggd">GGD</div>
+                </div>
                 <div class="stream-option management-opt" data-stream="Management" onclick="selectStream(this)">
                   <div class="stream-opt-icon">💼</div>
                   <div class="stream-opt-name" data-i18n="stream_management">Management</div>
@@ -194,7 +203,7 @@
           <div class="sb-logo">A</div>
           <div>
             <div class="sb-brand-name">ANTAM</div>
-            <div class="sb-brand-sub">MRD-MRE</div>
+            <div class="sb-brand-sub">EPMD Dashboard</div>
           </div>
         </div>
         <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
@@ -221,6 +230,13 @@
         <a href="#" class="nav-item" id="nav-pic-list" onclick="showSection('pic-list', this)">
           <span class="nav-icon">👥</span>
           <span class="nav-label" data-i18n="menu_pic_list">Daftar PIC</span>
+        </a>
+        <a href="#" class="nav-item nav-item-management hidden" id="nav-sm-monitoring"
+          onclick="showSection('sm-monitoring', this)">
+          <span class="nav-icon">⚡</span>
+          <span class="nav-label" data-i18n="menu_sm_monitoring">Monitoring SM</span>
+          <span class="nav-count" id="count-sm-critical"
+            style="display:none; background:var(--status-delay); color:#fff; font-weight:700;">0</span>
         </a>
         <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-backup" onclick="showSection('backup', this)">
           <span class="nav-icon">🛡️</span>
@@ -258,6 +274,11 @@
           <span class="nav-icon">⛰️</span>
           <span class="nav-label" data-i18n="stream_geoteknik">Geoteknik</span>
           <span class="nav-count" id="count-Geoteknik">0</span>
+        </a>
+        <a href="#" class="nav-item stream-nav ggd-nav" id="nav-ggd" onclick="showStreamFilter('GGD', this)">
+          <span class="nav-icon">🧭</span>
+          <span class="nav-label" data-i18n="stream_ggd">GGD</span>
+          <span class="nav-count" id="count-GGD">0</span>
         </a>
       </nav>
 
@@ -315,51 +336,35 @@
 
       <!-- ===== SECTION: DASHBOARD ===== -->
       <section id="section-dashboard" class="section active">
-        <!-- Stats Row -->
-        <div class="stats-row">
-          <div class="stat-card nikel-card" onclick="showStreamFilter('Nikel', document.getElementById('nav-nikel'))">
-            <div class="stat-icon">🔩</div>
-            <div class="stat-info">
-              <div class="stat-value" id="stat-nikel">0</div>
-              <div class="stat-label" data-i18n="stat_nikel">Pekerjaan Nikel</div>
-            </div>
-            <div class="stat-glow nikel-glow"></div>
-          </div>
-          <div class="stat-card emas-card" onclick="showStreamFilter('Emas', document.getElementById('nav-emas'))">
-            <div class="stat-icon">✨</div>
-            <div class="stat-info">
-              <div class="stat-value" id="stat-emas">0</div>
-              <div class="stat-label" data-i18n="stat_emas">Pekerjaan Emas</div>
-            </div>
-            <div class="stat-glow emas-glow"></div>
-          </div>
-          <div class="stat-card bauksit-card"
-            onclick="showStreamFilter('Bauksit', document.getElementById('nav-bauksit'))">
-            <div class="stat-icon">🪨</div>
-            <div class="stat-info">
-              <div class="stat-value" id="stat-bauksit">0</div>
-              <div class="stat-label" data-i18n="stat_bauksit">Pekerjaan Bauksit</div>
-            </div>
-            <div class="stat-glow bauksit-glow"></div>
-          </div>
-          <div class="stat-card geoteknik-card"
-            onclick="showStreamFilter('Geoteknik', document.getElementById('nav-geoteknik'))">
-            <div class="stat-icon">⛰️</div>
-            <div class="stat-info">
-              <div class="stat-value" id="stat-geoteknik">0</div>
-              <div class="stat-label" data-i18n="stat_geoteknik">Pekerjaan Geoteknik</div>
-            </div>
-            <div class="stat-glow geoteknik-glow"></div>
-          </div>
-          <div class="stat-card total-card"
-            onclick="showSection('manage-tasks', document.getElementById('nav-manage-tasks'))">
-            <div class="stat-icon">📊</div>
-            <div class="stat-info">
-              <div class="stat-value" id="stat-total">0</div>
-              <div class="stat-label" data-i18n="stat_total">Total Pekerjaan</div>
-            </div>
-            <div class="stat-glow total-glow"></div>
-          </div>
+        <!-- All Streams Task Detail Table -->
+        <div class="manage-tasks-table-wrap dashboard-tasks-table-wrap">
+          <table class="manage-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_job_name">Nama Pekerjaan / Perihal</th>
+                <th>
+                  <div class="th-filter-wrap">
+                    <span data-i18n="th_stream">Stream</span>
+                    <select id="dashboard-filter-stream" class="th-stream-select" onchange="renderDashboard()"
+                      title="Filter pekerjaan berdasarkan Stream">
+                      <option value="" data-i18n="btn_all">Semua</option>
+                      <option value="Nikel">Nikel</option>
+                      <option value="Emas">Emas</option>
+                      <option value="Bauksit">Bauksit</option>
+                      <option value="Geoteknik">Geoteknik</option>
+                      <option value="GGD">GGD</option>
+                    </select>
+                  </div>
+                </th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_progress">Progress</th>
+                <th data-i18n="th_status">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-all-tasks-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
         </div>
 
         <!-- Stream Columns -->
@@ -373,12 +378,7 @@
               </div>
               <span class="col-badge nikel-badge" id="badge-nikel">0</span>
             </div>
-            <div class="task-list" id="tasks-nikel">
-              <div class="empty-state">
-                <div class="empty-icon">📭</div>
-                <p>Belum ada pekerjaan</p>
-              </div>
-            </div>
+            <div class="stream-status-lanes" id="tasks-nikel"></div>
           </div>
 
           <!-- Emas Column -->
@@ -390,12 +390,7 @@
               </div>
               <span class="col-badge emas-badge" id="badge-emas">0</span>
             </div>
-            <div class="task-list" id="tasks-emas">
-              <div class="empty-state">
-                <div class="empty-icon">📭</div>
-                <p>Belum ada pekerjaan</p>
-              </div>
-            </div>
+            <div class="stream-status-lanes" id="tasks-emas"></div>
           </div>
 
           <!-- Bauksit Column -->
@@ -407,12 +402,7 @@
               </div>
               <span class="col-badge bauksit-badge" id="badge-bauksit">0</span>
             </div>
-            <div class="task-list" id="tasks-bauksit">
-              <div class="empty-state">
-                <div class="empty-icon">📭</div>
-                <p>Belum ada pekerjaan</p>
-              </div>
-            </div>
+            <div class="stream-status-lanes" id="tasks-bauksit"></div>
           </div>
 
           <!-- Geoteknik Column -->
@@ -424,13 +414,139 @@
               </div>
               <span class="col-badge geoteknik-badge" id="badge-geoteknik">0</span>
             </div>
-            <div class="task-list" id="tasks-geoteknik">
-              <div class="empty-state">
-                <div class="empty-icon">📭</div>
-                <p>Belum ada pekerjaan</p>
+            <div class="stream-status-lanes" id="tasks-geoteknik"></div>
+          </div>
+
+          <!-- GGD Column -->
+          <div class="stream-col ggd-col">
+            <div class="col-header ggd-header">
+              <div class="col-title-wrap">
+                <span class="col-icon">🧭</span>
+                <span class="col-title" data-i18n="stream_ggd">GGD</span>
               </div>
+              <span class="col-badge ggd-badge" id="badge-ggd">0</span>
+            </div>
+            <div class="stream-status-lanes" id="tasks-ggd"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION: MONITORING SM (MANAGEMENT & SUPERADMIN) ===== -->
+      <section id="section-sm-monitoring" class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" data-i18n="title_sm_monitoring">⚡ Monitoring Prioritas Senior Manager</h2>
+            <p class="section-subtitle" data-i18n="sub_sm_monitoring">Pantau pekerjaan berprioritas Signifikan &amp;
+              Biasa
+              lintas 5 stream</p>
+          </div>
+        </div>
+
+        <!-- Executive KPI Cards -->
+        <div class="sm-stats-grid">
+          <div class="sm-stat-card critical" onclick="filterSmByStat('critical')">
+            <div class="sm-stat-icon">🔥</div>
+            <div class="sm-stat-content">
+              <span class="sm-stat-num" id="sm-stat-critical">0</span>
+              <span class="sm-stat-lbl" data-i18n="sm_stat_critical">Pekerjaan Signifikan</span>
             </div>
           </div>
+          <div class="sm-stat-card high" onclick="filterSmByStat('high')">
+            <div class="sm-stat-icon">⚡</div>
+            <div class="sm-stat-content">
+              <span class="sm-stat-num" id="sm-stat-high">0</span>
+              <span class="sm-stat-lbl" data-i18n="sm_stat_high">Pekerjaan Biasa</span>
+            </div>
+          </div>
+          <div class="sm-stat-card overdue" onclick="filterSmByStat('overdue')">
+            <div class="sm-stat-icon">⚠️</div>
+            <div class="sm-stat-content">
+              <span class="sm-stat-num" id="sm-stat-overdue">0</span>
+              <span class="sm-stat-lbl" data-i18n="sm_stat_overdue">Melewati Deadline</span>
+            </div>
+          </div>
+          <div class="sm-stat-card near" onclick="filterSmByStat('near')">
+            <div class="sm-stat-icon">⏳</div>
+            <div class="sm-stat-content">
+              <span class="sm-stat-num" id="sm-stat-near">0</span>
+              <span class="sm-stat-lbl" data-i18n="sm_stat_near">Mendekati Deadline (≤ 3 Hari)</span>
+            </div>
+          </div>
+          <div class="sm-stat-card completed" onclick="switchSmTab('completed')">
+            <div class="sm-stat-icon">✅</div>
+            <div class="sm-stat-content">
+              <span class="sm-stat-num" id="sm-stat-completed">0</span>
+              <span class="sm-stat-lbl" data-i18n="sm_stat_completed">Prioritas Selesai</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="form-card" style="margin-bottom: 20px; padding: 18px 24px;">
+          <div style="display: flex; gap: 12px; align-items: center; width: 100%; flex-wrap: wrap;">
+            <div class="input-wrap" style="flex: 1; min-width: 220px;">
+              <span class="input-icon">🔍</span>
+              <input type="text" id="sm-search" class="form-input" placeholder="Cari nama pekerjaan, LK, atau PIC..."
+                data-i18n-ph="sm_search_ph" oninput="renderSmMonitoring()" />
+            </div>
+            <select id="sm-filter-stream" class="form-input form-select" onchange="renderSmMonitoring()"
+              style="width: 170px; padding-left: 14px;">
+              <option value="">Semua Stream</option>
+              <option value="Nikel">🔩 Nikel</option>
+              <option value="Emas">✨ Emas</option>
+              <option value="Bauksit">🪨 Bauksit</option>
+              <option value="Geoteknik">⛰️ Geoteknik</option>
+              <option value="GGD">🧭 GGD</option>
+            </select>
+            <select id="sm-filter-priority" class="form-input form-select" onchange="renderSmMonitoring()"
+              style="width: 170px; padding-left: 14px;">
+              <option value="">Semua Prioritas</option>
+              <option value="Signifikan">🔥 Signifikan</option>
+              <option value="Biasa">⚡ Biasa</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tabs: Prioritas Aktif vs Arsip Selesai -->
+        <div class="sm-tabs-row">
+          <button class="sm-tab-btn active" id="sm-tab-active-btn" onclick="switchSmTab('active')">
+            <span data-i18n="sm_tab_active">🚨 Prioritas Aktif</span>
+            <span class="sm-tab-count" id="sm-count-active">0</span>
+          </button>
+          <button class="sm-tab-btn" id="sm-tab-completed-btn" onclick="switchSmTab('completed')">
+            <span data-i18n="sm_tab_completed">📁 Arsip Selesai</span>
+            <span class="sm-tab-count" id="sm-count-completed">0</span>
+          </button>
+        </div>
+
+        <!-- Active Priority Table -->
+        <div id="sm-container-active" class="manage-tasks-table-wrap">
+          <table class="manage-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_job">Pekerjaan</th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_timeline">Timeline</th>
+                <th data-i18n="th_progress_status">Progress & Status</th>
+              </tr>
+            </thead>
+            <tbody id="sm-table-body-active"></tbody>
+          </table>
+        </div>
+
+        <!-- Completed Archive Table -->
+        <div id="sm-container-completed" class="manage-tasks-table-wrap hidden">
+          <table class="manage-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_job">Pekerjaan</th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_timeline">Timeline</th>
+                <th data-i18n="th_progress_status">Progress & Status</th>
+              </tr>
+            </thead>
+            <tbody id="sm-table-body-completed"></tbody>
+          </table>
         </div>
       </section>
 
@@ -439,13 +555,48 @@
         <div class="section-header">
           <div>
             <h2 class="section-title" data-i18n="title_my_tasks">Pekerjaan Saya</h2>
-            <p class="section-subtitle" data-i18n="sub_my_tasks">Daftar pekerjaan yang Anda kelola</p>
+            <p class="section-subtitle" data-i18n="sub_my_tasks">Daftar pekerjaan yang Anda kelola atau ikuti sebagai
+              tim</p>
           </div>
           <button class="btn-primary sm" onclick="showSection('add-task', document.getElementById('nav-add-task'))"
             data-i18n="btn_add_task">+
             Tambah Pekerjaan</button>
         </div>
-        <div id="my-tasks-list" class="my-tasks-grid"></div>
+
+        <div class="form-card" style="margin-bottom: 20px; padding: 20px;">
+          <div style="display: flex; gap: 12px; align-items: center; width: 100%; flex-wrap: wrap;">
+            <input type="text" id="my-tasks-search" class="form-input" placeholder="Cari nama pekerjaan atau PIC..."
+              data-i18n-ph="ph_search_manage" oninput="renderMyTasks()"
+              style="padding-left: 14px; flex: 1; min-width: 200px;" />
+            <select id="my-tasks-filter-stream" class="form-input form-select" onchange="renderMyTasks()"
+              style="width: 180px; padding-left: 14px;">
+              <option value="" data-i18n="opt_all_streams">Semua Stream</option>
+              <option value="Nikel">Nikel</option>
+              <option value="Emas">Emas</option>
+              <option value="Bauksit">Bauksit</option>
+              <option value="Geoteknik">Geoteknik</option>
+              <option value="GGD">GGD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="manage-tasks-table-wrap">
+          <table class="manage-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_job_name">Nama Pekerjaan / Perihal</th>
+                <th data-i18n="th_stream">Stream</th>
+                <th data-i18n="th_pic">PIC</th>
+                <th data-i18n="th_progress">Progress</th>
+                <th data-i18n="th_status">Status</th>
+                <th style="text-align: right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="my-tasks-list">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- ===== SECTION: ADD TASK ===== -->
@@ -462,16 +613,15 @@
             <div class="form-card">
               <div class="form-card-title"><span data-i18n="lbl_job_info">📋 Informasi Pekerjaan</span></div>
               <div class="form-group">
-                <label class="form-label"><span data-i18n="lbl_job_name">Nama Pekerjaan</span> <span
+                <label class="form-label"><span data-i18n="lbl_job_name">Nama Pekerjaan / Perihal</span> <span
                     class="required">*</span></label>
                 <input type="text" id="task-name" class="form-input" placeholder="Contoh: Survei Geologi Area X"
                   data-i18n-ph="ph_job_name" required />
               </div>
               <div class="form-group">
-                <label class="form-label"><span data-i18n="lbl_job_desc">Deskripsi Pekerjaan</span> <span
-                    class="required">*</span></label>
+                <label class="form-label"><span data-i18n="lbl_job_desc">Deskripsi Pekerjaan</span></label>
                 <textarea id="task-desc" class="form-input form-textarea"
-                  placeholder="Jelaskan detail pekerjaan yang dilakukan..." data-i18n-ph="ph_job_desc" required
+                  placeholder="Jelaskan detail pekerjaan yang dilakukan..." data-i18n-ph="ph_job_desc"
                   rows="4"></textarea>
               </div>
 
@@ -500,17 +650,16 @@
 
               <!-- Kategori Pekerjaan (KPI/Non-KPI) -->
               <div class="form-group">
-                <label class="form-label"><span data-i18n="lbl_job_category">Kategori Pekerjaan</span> <span
-                    class="required">*</span></label>
+                <label class="form-label"><span data-i18n="lbl_job_category">Kategori Pekerjaan</span></label>
                 <div class="job-type-toggle" id="job-category-toggle">
-                  <button type="button" class="job-type-btn active" id="btn-kpi" onclick="setJobCategory('KPI')">
+                  <button type="button" class="job-type-btn" id="btn-kpi" onclick="setJobCategory('KPI', true)">
                     <span class="job-type-icon">🎯</span>
                     <div class="job-type-info">
                       <span class="job-type-label">KPI</span>
                       <span class="job-type-desc" data-i18n="desc_kpi">Target Kinerja Utama</span>
                     </div>
                   </button>
-                  <button type="button" class="job-type-btn" id="btn-non-kpi" onclick="setJobCategory('Non-KPI')">
+                  <button type="button" class="job-type-btn" id="btn-non-kpi" onclick="setJobCategory('Non-KPI', true)">
                     <span class="job-type-icon">📋</span>
                     <div class="job-type-info">
                       <span class="job-type-label">Non-KPI</span>
@@ -518,7 +667,7 @@
                     </div>
                   </button>
                 </div>
-                <input type="hidden" id="task-job-category" value="KPI" />
+                <input type="hidden" id="task-job-category" value="" />
               </div>
 
               <!-- Tim Members Panel (hidden by default) -->
@@ -544,6 +693,8 @@
                       onclick="filterTeamUsers('Bauksit', this)">🪨 Bauksit</button>
                     <button type="button" class="team-filter-btn geoteknik-filter"
                       onclick="filterTeamUsers('Geoteknik', this)">⛰️ Geoteknik</button>
+                    <button type="button" class="team-filter-btn ggd-filter" onclick="filterTeamUsers('GGD', this)">🧭
+                      GGD</button>
                   </div>
                 </div>
 
@@ -573,6 +724,7 @@
                     <option value="Emas">✨ Emas</option>
                     <option value="Bauksit">🪨 Bauksit</option>
                     <option value="Geoteknik">⛰️ Geoteknik</option>
+                    <option value="GGD">🧭 GGD</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -597,11 +749,16 @@
                 <div class="form-group">
                   <label class="form-label" data-i18n="lbl_priority">Prioritas</label>
                   <select id="task-priority" class="form-input form-select">
-                    <option value="Normal" data-i18n="opt_normal">Normal</option>
-                    <option value="Tinggi" data-i18n="opt_high">Tinggi</option>
-                    <option value="Kritis" data-i18n="opt_critical">Kritis</option>
-                    <option value="Rendah" data-i18n="opt_low">Rendah</option>
+                    <option value="Signifikan" data-i18n="opt_signifikan">Signifikan</option>
+                    <option value="Biasa" data-i18n="opt_biasa">Biasa</option>
                   </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="lbl_lk_number">Nomor LK</label>
+                  <input type="text" id="task-lk-number" class="form-input" placeholder="Contoh: LK-001/MRD/2026"
+                    data-i18n-ph="ph_lk_number" />
                 </div>
               </div>
             </div>
@@ -611,14 +768,12 @@
               <div class="form-card-title"><span data-i18n="lbl_timeline">📅 Timeline Pekerjaan</span></div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label"><span data-i18n="lbl_start_date">Tanggal Mulai</span> <span
-                      class="required">*</span></label>
-                  <input type="date" id="task-start" class="form-input" required />
+                  <label class="form-label"><span data-i18n="lbl_start_date">Tanggal Mulai</span></label>
+                  <input type="date" id="task-start" class="form-input" />
                 </div>
                 <div class="form-group">
-                  <label class="form-label"><span data-i18n="lbl_end_date">Tanggal Selesai (Target)</span> <span
-                      class="required">*</span></label>
-                  <input type="date" id="task-end" class="form-input" required />
+                  <label class="form-label"><span data-i18n="lbl_end_date">Tanggal Selesai (Target)</span></label>
+                  <input type="date" id="task-end" class="form-input" />
                 </div>
               </div>
               <div class="form-group">
@@ -718,6 +873,7 @@
               <option value="Emas">Emas</option>
               <option value="Bauksit">Bauksit</option>
               <option value="Geoteknik">Geoteknik</option>
+              <option value="GGD">GGD</option>
             </select>
           </div>
         </div>
@@ -726,7 +882,7 @@
           <table class="manage-table">
             <thead>
               <tr>
-                <th data-i18n="th_job_name">Nama Pekerjaan</th>
+                <th data-i18n="th_job_name">Nama Pekerjaan / Perihal</th>
                 <th data-i18n="th_stream">Stream</th>
                 <th data-i18n="th_pic">PIC</th>
                 <th data-i18n="th_progress">Progress</th>
@@ -753,9 +909,11 @@
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px;">
             <div class="input-wrap" style="flex:1;min-width:200px;">
               <span class="input-icon">🔍</span>
-              <input type="text" id="audit-search" class="form-input" placeholder="Cari aktivitas..." oninput="renderAuditLog()" />
+              <input type="text" id="audit-search" class="form-input" placeholder="Cari aktivitas..."
+                oninput="renderAuditLog()" />
             </div>
-            <button class="btn-secondary sm" onclick="clearAuditLog()"><span data-i18n="btn_clear_audit">Hapus Log</span></button>
+            <button class="btn-secondary sm" onclick="clearAuditLog()"><span data-i18n="btn_clear_audit">Hapus
+                Log</span></button>
           </div>
           <div class="table-container" style="max-height:600px;overflow-y:auto;">
             <table class="data-table">
@@ -935,7 +1093,8 @@
           <div style="display:flex; gap:10px;">
             <button class="btn-secondary sm" onclick="openPasswordRequestsModal()" style="position:relative;">
               <span data-i18n="btn_pass_req">🔑 Permintaan Password</span>
-              <span id="pass-req-badge" class="badge-count hidden" style="position:absolute; top:-5px; right:-5px; background:#ef4444; color:#fff; border-radius:50%; width:20px; height:20px; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:bold;">0</span>
+              <span id="pass-req-badge" class="badge-count hidden"
+                style="position:absolute; top:-5px; right:-5px; background:#ef4444; color:#fff; border-radius:50%; width:20px; height:20px; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:bold;">0</span>
             </button>
             <button class="btn-primary sm" onclick="openAddUserModal()">
               <span data-i18n="btn_add_user">➕ Tambah User</span>
@@ -983,9 +1142,31 @@
           </table>
         </div>
       </section>
+
     </main>
 
 
+  </div>
+
+  <!-- ===== STREAM + STATUS LIST MODAL (large) ===== -->
+  <div id="lane-modal" class="modal-overlay hidden" onclick="closeLaneModalOutside(event)">
+    <div class="modal-box lane-modal-box">
+      <div id="lane-modal-header" class="lane-modal-header">
+        <div>
+          <h2 id="lane-modal-title" class="lane-modal-title"></h2>
+          <div id="lane-modal-count" class="lane-modal-count"></div>
+        </div>
+        <div class="lane-modal-actions">
+          <div class="input-wrap lane-modal-search-wrap">
+            <span class="input-icon">🔍</span>
+            <input type="text" id="lane-modal-search" class="form-input" placeholder="Cari pekerjaan, PIC, No. LK..."
+              oninput="renderLaneModal()" />
+          </div>
+          <button class="modal-close lane-modal-close" onclick="closeLaneModal()">✕</button>
+        </div>
+      </div>
+      <div id="lane-modal-grid" class="lane-modal-grid"></div>
+    </div>
   </div>
 
   <!-- ===== TASK DETAIL MODAL ===== -->
@@ -1076,7 +1257,8 @@
             <div
               style="background: var(--color-antam); color: #000; font-weight: 800; width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;">
               A</div>
-            <span style="font-size: 0.8rem; font-weight: 700; color: #fff; letter-spacing: 0.5px;">ANTAM MRD-MRE</span>
+            <span style="font-size: 0.8rem; font-weight: 700; color: #fff; letter-spacing: 0.5px;">ANTAM EPMD
+              Dashboard</span>
           </div>
 
           <div
@@ -1112,11 +1294,14 @@
   <div id="forgot-password-modal" class="modal-overlay hidden" onclick="closeForgotPasswordModalOutside(event)">
     <div class="modal-box" style="max-width: 420px; padding: 30px;">
       <button class="modal-close" onclick="closeForgotPasswordModal()">✕</button>
-      
-      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);" data-i18n="title_forgot_pass">Lupa Password</h2>
-      
-      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;" data-i18n="desc_forgot_pass">Masukkan email korporat Anda. Kami akan mengirimkan password Anda ke email tersebut.</p>
-      
+
+      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);"
+        data-i18n="title_forgot_pass">Lupa Password</h2>
+
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;"
+        data-i18n="desc_forgot_pass">Masukkan email korporat Anda. Kami akan mengirimkan password Anda ke email
+        tersebut.</p>
+
       <form id="forgot-password-form" onsubmit="handleForgotPassword(event)">
         <div class="form-group" style="margin-bottom: 20px;">
           <label class="form-label" data-i18n="lbl_email">Email Korporat</label>
@@ -1125,10 +1310,12 @@
             <input type="email" id="forgot-email" class="form-input" placeholder="nama@antam.com" required />
           </div>
         </div>
-        
+
         <div id="forgot-error" class="form-error hidden" style="margin-bottom: 15px;"></div>
-        <div id="forgot-success" class="form-success hidden" style="color: #4caf50; font-size: 0.85rem; margin-bottom: 15px; background: rgba(76, 175, 80, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(76, 175, 80, 0.3);"></div>
-        
+        <div id="forgot-success" class="form-success hidden"
+          style="color: #4caf50; font-size: 0.85rem; margin-bottom: 15px; background: rgba(76, 175, 80, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(76, 175, 80, 0.3);">
+        </div>
+
         <button type="submit" class="btn-primary" id="btn-forgot-submit" style="width: 100%;">
           <span data-i18n="btn_send_pass">Kirim Password</span>
           <div class="btn-shine"></div>
@@ -1141,10 +1328,12 @@
   <div id="password-requests-modal" class="modal-overlay hidden" onclick="closePasswordRequestsModalOutside(event)">
     <div class="modal-box" style="max-width: 750px; padding: 30px;">
       <button class="modal-close" onclick="closePasswordRequestsModal()">✕</button>
-      
-      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">🔑 Permintaan Lupa Password</h2>
-      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">Daftar user yang meminta pemulihan password. Klik tombol "Kirim via Outlook" untuk mengirimkan email secara manual.</p>
-      
+
+      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">🔑 Permintaan Lupa
+        Password</h2>
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">Daftar user
+        yang meminta pemulihan password. Klik tombol "Kirim via Outlook" untuk mengirimkan email secara manual.</p>
+
       <div style="max-height: 400px; overflow-y: auto;">
         <table class="data-table" style="width: 100%;">
           <thead>
@@ -1164,14 +1353,15 @@
 
   <script src="lang.js"></script>
   <script src="app.js"></script>
-  <script src="ai-assistant.js"></script>
+  <!-- <script src="ai-assistant.js"></script> -->
 
   <!-- ===== MODAL: TAMBAH / EDIT USER ===== -->
   <div id="um-modal" class="modal-overlay hidden" onclick="closeUmModalOutside(event)">
     <div class="modal-box" style="max-width:600px;">
       <button class="modal-close" onclick="closeUmModal()">✕</button>
       <h2 id="um-modal-title" style="margin:0 0 20px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">
-        <span data-i18n="modal_add_user">➕ Tambah User Baru</span></h2>
+        <span data-i18n="modal_add_user">➕ Tambah User Baru</span>
+      </h2>
       <form id="um-form" onsubmit="handleUmSubmit(event)">
         <div class="form-row">
           <div class="form-group">
@@ -1217,6 +1407,10 @@
             <div class="stream-option geoteknik-opt" data-stream="Geoteknik" onclick="selectUmStream(this)">
               <div class="stream-opt-icon">⛰️</div>
               <div class="stream-opt-name" data-i18n="stream_geoteknik">Geoteknik</div>
+            </div>
+            <div class="stream-option ggd-opt" data-stream="GGD" onclick="selectUmStream(this)">
+              <div class="stream-opt-icon">🧭</div>
+              <div class="stream-opt-name" data-i18n="stream_ggd">GGD</div>
             </div>
             <div class="stream-option management-opt" data-stream="Management" onclick="selectUmStream(this)">
               <div class="stream-opt-icon">💼</div>

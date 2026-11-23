@@ -10,11 +10,13 @@ const translations = {
     menu_backup: "Backup & Restore",
     menu_manage_user: "Kelola User",
     menu_audit_log: "Audit Log",
+    menu_sm_monitoring: "Monitoring SM",
     stream_label: "STREAM",
     stream_nikel: "Nikel",
     stream_emas: "Emas",
     stream_bauksit: "Bauksit",
     stream_geoteknik: "Geoteknik",
+    stream_ggd: "GGD",
     stream_management: "Management",
     btn_logout: "Keluar",
 
@@ -23,8 +25,11 @@ const translations = {
     stat_emas: "Pekerjaan Emas",
     stat_bauksit: "Pekerjaan Bauksit",
     stat_geoteknik: "Pekerjaan Geoteknik",
+    stat_ggd: "Pekerjaan GGD",
     stat_total: "Total Pekerjaan",
-    
+    stat_kritis: "Pekerjaan Kritis",
+    stat_tinggi: "Pekerjaan Tinggi",
+
     // Status
     status_perencanaan: "📝 Perencanaan",
     status_berjalan: "🔄 Berjalan",
@@ -34,14 +39,15 @@ const translations = {
 
     // Empty States
     empty_tasks: "Belum ada pekerjaan",
+    empty_lane: "Belum ada pekerjaan",
     empty_my_tasks: "Belum Ada Pekerjaan",
-    empty_my_tasks_desc: "Anda belum mengunggah pekerjaan apa pun. Mulai tambahkan pekerjaan sekarang!",
+    empty_my_tasks_desc: "Anda belum memiliki pekerjaan pribadi maupun tim. Mulai tambahkan pekerjaan sekarang!",
     btn_add_task: "+ Tambah Pekerjaan",
     empty_stream: "Belum ada progress pekerjaan untuk stream",
-    
+
     // Section Headers
     title_my_tasks: "Pekerjaan Saya",
-    sub_my_tasks: "Daftar pekerjaan yang Anda kelola",
+    sub_my_tasks: "Daftar pekerjaan yang Anda kelola atau ikuti sebagai tim",
     title_add_task: "Tambah Pekerjaan",
     sub_add_task: "Input pekerjaan dan timeline progress",
     title_manage_tasks: "Kelola & Hapus Pekerjaan",
@@ -54,13 +60,27 @@ const translations = {
     sub_user: "Tambah, edit, approve, dan hapus akun pengguna sistem",
     title_audit: "📜 Audit Log",
     sub_audit: "Riwayat perubahan data sistem (Superadmin Only)",
+    title_sm_monitoring: "⚡ Monitoring Prioritas Senior Manager",
+    sub_sm_monitoring: "Pantau pekerjaan berprioritas Signifikan & Biasa lintas 5 stream",
+    sm_tab_active: "🚨 Prioritas Aktif",
+    sm_tab_completed: "📁 Arsip Selesai",
+    sm_stat_critical: "Pekerjaan Signifikan",
+    sm_stat_high: "Pekerjaan Biasa",
+    sm_stat_overdue: "Melewati Deadline",
+    sm_stat_near: "Mendekati Deadline (≤ 3 Hari)",
+    sm_stat_completed: "Prioritas Selesai",
+    sm_empty_active: "Tidak ada pekerjaan prioritas aktif saat ini.",
+    sm_empty_completed: "Belum ada pekerjaan prioritas yang selesai.",
+    sm_badge_overdue: "Terlambat",
+    sm_badge_urgent: "Mendesak",
+    sm_search_ph: "Cari nama pekerjaan, LK, atau PIC...",
     sub_stream_filter: "Daftar pekerjaan aktif pada stream",
 
     // Auth Page
     auth_login_tab: "Masuk",
     auth_register_tab: "Daftar",
     auth_headline: "Dashboard<br />Pekerjaan<br /><em>Terpadu</em>",
-    auth_desc: "Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit, dan Geoteknik dalam satu platform terintegrasi.",
+    auth_desc: "Pantau dan kelola pekerjaan lintas stream Nikel, Emas, Bauksit, Geoteknik, dan GGD dalam satu platform terintegrasi.",
     lbl_email: "Email Korporat",
     lbl_password: "Password",
     btn_login: "Masuk",
@@ -81,7 +101,7 @@ const translations = {
 
     // Form Task
     lbl_job_info: "📋 Informasi Pekerjaan",
-    lbl_job_name: "Nama Pekerjaan",
+    lbl_job_name: "Nama Pekerjaan / Perihal",
     ph_job_name: "Contoh: Survei Geologi Area X",
     lbl_job_desc: "Deskripsi Pekerjaan",
     ph_job_desc: "Jelaskan detail pekerjaan yang dilakukan...",
@@ -102,11 +122,15 @@ const translations = {
     lbl_job_status: "Status Pekerjaan",
     lbl_location: "Lokasi / Area",
     ph_location: "Contoh: Blok A, Pomalaa",
+    lbl_lk_number: "Nomor LK",
+    ph_lk_number: "Contoh: LK-001/MRD/2026",
     lbl_priority: "Prioritas",
-    opt_normal: "Normal",
-    opt_high: "Tinggi",
-    opt_critical: "Kritis",
-    opt_low: "Rendah",
+    opt_signifikan: "Signifikan",
+    opt_biasa: "Biasa",
+    opt_normal: "Biasa",
+    opt_high: "Signifikan",
+    opt_critical: "Signifikan",
+    opt_low: "Biasa",
     lbl_timeline: "📅 Timeline Pekerjaan",
     lbl_start_date: "Tanggal Mulai",
     lbl_end_date: "Tanggal Selesai (Target)",
@@ -115,7 +139,7 @@ const translations = {
     btn_add: "+ Tambah",
     btn_cancel: "Batal",
     btn_save_task: "Simpan Pekerjaan",
-    
+
     // Tables & Filters
     btn_table_view: "📋 Tabel",
     btn_card_view: "🗂️ Kartu",
@@ -126,7 +150,7 @@ const translations = {
     btn_empty_tasks: "⚠️ Kosongkan Semua Pekerjaan",
     ph_search_manage: "Cari nama pekerjaan atau PIC...",
     opt_all_streams: "Semua Stream",
-    th_job_name: "Nama Pekerjaan",
+    th_job_name: "Nama Pekerjaan / Perihal",
     th_stream: "Stream",
     th_progress: "Progress",
     th_status: "Status",
@@ -139,7 +163,7 @@ const translations = {
     th_user: "User (Who)",
     th_action: "Aksi (What)",
     th_detail: "Detail",
-    
+
     // Backup & User
     btn_backup_now: "💾 Backup Sekarang",
     lbl_upload_sharepoint: "Upload ke SharePoint",
@@ -163,14 +187,14 @@ const translations = {
     opt_pending: "⏳ Pending (Belum Approved)",
     hint_password: "(kosongkan jika tidak ingin mengubah)",
     btn_save_user: "Simpan User",
-    
+
     // JS Messages
     msg_logout: "Anda telah keluar dari sistem.",
     msg_welcome: "Selamat datang kembali, ",
     err_email_domain: "Email wajib menggunakan domain korporat @antam.com",
     err_not_approved: "Akun Anda belum disetujui oleh Superadmin. Silakan hubungi Superadmin.",
     err_invalid_creds: "Email atau password salah.",
-    err_select_stream: "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik)",
+    err_select_stream: "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik, GGD)",
     err_email_exists: "Email ini sudah terdaftar.",
     msg_reg_success: "Permintaan registrasi berhasil dikirim ke Superadmin!",
     empty_pic_found: "Tidak ada PIC ditemukan."
@@ -186,11 +210,13 @@ const translations = {
     menu_backup: "Backup & Restore",
     menu_manage_user: "Manage Users",
     menu_audit_log: "Audit Log",
+    menu_sm_monitoring: "SM Monitoring",
     stream_label: "STREAM",
     stream_nikel: "Nickel",
     stream_emas: "Gold",
     stream_bauksit: "Bauxite",
     stream_geoteknik: "Geotechnics",
+    stream_ggd: "GGD",
     stream_management: "Management",
     btn_logout: "Logout",
 
@@ -199,7 +225,10 @@ const translations = {
     stat_emas: "Gold Tasks",
     stat_bauksit: "Bauxite Tasks",
     stat_geoteknik: "Geotechnics Tasks",
+    stat_ggd: "GGD Tasks",
     stat_total: "Total Tasks",
+    stat_kritis: "Critical Tasks",
+    stat_tinggi: "High Tasks",
 
     // Status
     status_perencanaan: "📝 Planning",
@@ -210,14 +239,15 @@ const translations = {
 
     // Empty States
     empty_tasks: "No tasks yet",
+    empty_lane: "No tasks yet",
     empty_my_tasks: "No Tasks Yet",
-    empty_my_tasks_desc: "You haven't uploaded any tasks yet. Start adding tasks now!",
+    empty_my_tasks_desc: "You don't have any personal or team tasks yet. Start adding tasks now!",
     btn_add_task: "+ Add Task",
     empty_stream: "No task progress yet for stream",
 
     // Section Headers
     title_my_tasks: "My Tasks",
-    sub_my_tasks: "List of tasks you manage",
+    sub_my_tasks: "List of tasks you manage or participate in as a team",
     title_add_task: "Add Task",
     sub_add_task: "Input tasks and progress timeline",
     title_manage_tasks: "Manage & Delete Tasks",
@@ -230,13 +260,27 @@ const translations = {
     sub_user: "Add, edit, approve, and delete system user accounts",
     title_audit: "📜 Audit Log",
     sub_audit: "System data changes history (Superadmin Only)",
+    title_sm_monitoring: "⚡ Senior Manager Priority Monitoring",
+    sub_sm_monitoring: "Monitor Significant & Regular priority tasks across all 5 streams",
+    sm_tab_active: "🚨 Active Priorities",
+    sm_tab_completed: "📁 Completed Archive",
+    sm_stat_critical: "Significant Tasks",
+    sm_stat_high: "Regular Tasks",
+    sm_stat_overdue: "Overdue Tasks",
+    sm_stat_near: "Near Deadline (≤ 3 Days)",
+    sm_stat_completed: "Completed Priorities",
+    sm_empty_active: "No active priority tasks at this moment.",
+    sm_empty_completed: "No completed priority tasks yet.",
+    sm_badge_overdue: "Overdue",
+    sm_badge_urgent: "Urgent",
+    sm_search_ph: "Search task name, LK, or PIC...",
     sub_stream_filter: "List of active tasks on stream",
 
     // Auth Page
     auth_login_tab: "Login",
     auth_register_tab: "Register",
     auth_headline: "Integrated<br />Task<br /><em>Dashboard</em>",
-    auth_desc: "Monitor and manage cross-stream tasks for Nickel, Gold, Bauxite, and Geotechnics in one integrated platform.",
+    auth_desc: "Monitor and manage cross-stream tasks for Nickel, Gold, Bauxite, Geotechnics, and GGD in one integrated platform.",
     lbl_email: "Corporate Email",
     lbl_password: "Password",
     btn_login: "Login",
@@ -257,7 +301,7 @@ const translations = {
 
     // Form Task
     lbl_job_info: "📋 Task Information",
-    lbl_job_name: "Task Name",
+    lbl_job_name: "Task Name / Subject",
     ph_job_name: "e.g., Geology Survey Area X",
     lbl_job_desc: "Task Description",
     ph_job_desc: "Explain the task details...",
@@ -278,11 +322,15 @@ const translations = {
     lbl_job_status: "Task Status",
     lbl_location: "Location / Area",
     ph_location: "e.g., Block A, Pomalaa",
+    lbl_lk_number: "LK Number",
+    ph_lk_number: "e.g., LK-001/MRD/2026",
     lbl_priority: "Priority",
-    opt_normal: "Normal",
-    opt_high: "High",
-    opt_critical: "Critical",
-    opt_low: "Low",
+    opt_signifikan: "Significant",
+    opt_biasa: "Regular",
+    opt_normal: "Regular",
+    opt_high: "Significant",
+    opt_critical: "Significant",
+    opt_low: "Regular",
     lbl_timeline: "📅 Task Timeline",
     lbl_start_date: "Start Date",
     lbl_end_date: "End Date (Target)",
@@ -291,7 +339,7 @@ const translations = {
     btn_add: "+ Add",
     btn_cancel: "Cancel",
     btn_save_task: "Save Task",
-    
+
     // Tables & Filters
     btn_table_view: "📋 Table",
     btn_card_view: "🗂️ Cards",
@@ -302,7 +350,7 @@ const translations = {
     btn_empty_tasks: "⚠️ Clear All Tasks",
     ph_search_manage: "Search task or PIC name...",
     opt_all_streams: "All Streams",
-    th_job_name: "Task Name",
+    th_job_name: "Task Name / Subject",
     th_stream: "Stream",
     th_progress: "Progress",
     th_status: "Status",
@@ -315,7 +363,7 @@ const translations = {
     th_user: "User (Who)",
     th_action: "Action (What)",
     th_detail: "Detail",
-    
+
     // Backup & User
     btn_backup_now: "💾 Backup Now",
     lbl_upload_sharepoint: "Upload to SharePoint",
@@ -339,14 +387,14 @@ const translations = {
     opt_pending: "⏳ Pending (Not Approved)",
     hint_password: "(leave blank to keep unchanged)",
     btn_save_user: "Save User",
-    
+
     // JS Messages
     msg_logout: "You have logged out of the system.",
     msg_welcome: "Welcome back, ",
     err_email_domain: "Email must use corporate domain @antam.com",
     err_not_approved: "Your account has not been approved by Superadmin. Please contact Superadmin.",
     err_invalid_creds: "Incorrect email or password.",
-    err_select_stream: "Please select a Stream (Nickel, Gold, Bauxite, Geotechnics)",
+    err_select_stream: "Please select a Stream (Nickel, Gold, Bauxite, Geotechnics, GGD)",
     err_email_exists: "This email is already registered.",
     msg_reg_success: "Registration request sent successfully to Superadmin!",
     empty_pic_found: "No PIC found."
@@ -356,7 +404,7 @@ const translations = {
 function changeLanguage(lang) {
   localStorage.setItem('preferredLanguage', lang);
   applyTranslations(lang);
-  
+
   if (typeof refreshActiveView === 'function') {
     refreshActiveView();
   }
@@ -368,7 +416,7 @@ function applyTranslations(lang) {
   elements.forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (translations[lang] && translations[lang][key]) {
-      el.innerHTML = translations[lang][key]; 
+      el.innerHTML = translations[lang][key];
     }
   });
 
@@ -377,7 +425,7 @@ function applyTranslations(lang) {
   placeholderElements.forEach(el => {
     const key = el.getAttribute('data-i18n-ph');
     if (translations[lang] && translations[lang][key]) {
-      el.placeholder = translations[lang][key]; 
+      el.placeholder = translations[lang][key];
     }
   });
 }

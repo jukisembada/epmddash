@@ -20,9 +20,12 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ---- Paths ----------------------------------------------------------------
-const DATA_DIR = path.join(__dirname, 'data');
+// Mendukung Railway Volume otomatis (RAILWAY_VOLUME_MOUNT_PATH) atau custom DATA_DIR
+const BUNDLED_DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || BUNDLED_DATA_DIR;
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
+const AUDIT_FILE = path.join(DATA_DIR, 'audit.json');
 
 // ---- Data Version — increments on every write for realtime polling --------
 let dataVersion = Date.now();
@@ -42,8 +45,17 @@ app.use('/api', (req, res, next) => {
 // ---- Helpers ---------------------------------------------------------------
 function readJSON(filePath, defaultVal) {
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
     if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf8');
+      // Jika menggunakan Railway Volume baru yang masih kosong, salin seed awal dari folder ./data jika ada
+      const bundledFile = path.join(BUNDLED_DATA_DIR, path.basename(filePath));
+      if (DATA_DIR !== BUNDLED_DATA_DIR && fs.existsSync(bundledFile)) {
+        fs.copyFileSync(bundledFile, filePath);
+      } else {
+        fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf8');
+      }
     }
     return JSON.parse(fs.readFileSync(filePath, 'utf8'));
   } catch (e) {
@@ -248,6 +260,98 @@ app.post('/api/tasks', (req, res) => {
   }
 });
 
+// ---- API: Audit Logs -------------------------------------------------------
+app.get('/api/audit', (req, res) => {
+  const logs = readJSON(AUDIT_FILE, []);
+  res.json(logs);
+});
+
+app.post('/api/audit', (req, res) => {
+  const logs = req.body;
+  if (!Array.isArray(logs)) {
+    return res.status(400).json({ error: 'Body harus berupa array audit log' });
+  }
+  const ok = writeJSON(AUDIT_FILE, logs);
+  res.json(ok ? { success: true, count: logs.length } : { error: 'Gagal menyimpan audit log' });
+});
+
+// POST /api/notify-critical — notifikasi email ke Management/SM untuk pekerjaan prioritas Kritis
+app.post('/api/notify-critical', async (req, res) => {
+  try {
+    const { task, creator, user } = req.body;
+    if (!task) {
+      return res.status(400).json({ error: 'Data task diperlukan' });
+    }
+
+    const reporterName = creator || user?.name || task.pic?.name || 'User';
+    const users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+    // Temukan semua user Management & Superadmin
+    const managers = users.filter(u => u.stream === 'Management' || u.role === 'superadmin');
+    const recipientEmails = [...new Set(managers.map(u => u.email).filter(Boolean))];
+
+    console.log(`[NOTIFY CRITICAL] Pekerjaan Kritis dilaporkan: "${task.name}" (${task.stream})`);
+    console.log(`[NOTIFY CRITICAL] Penerima notifikasi SM: ${recipientEmails.join(', ')}`);
+
+    const subject = `[URGENT - PRIORITAS KRITIS] Pekerjaan Stream ${task.stream}: ${task.name}`;
+    const bodyText = `Yth. Senior Manager & Management EPMD,\n\n` +
+      `Pekerjaan dengan prioritas KRITIS baru saja dilaporkan dalam sistem:\n\n` +
+      `• Nama Pekerjaan : ${task.name}\n` +
+      `• Stream         : ${task.stream}\n` +
+      `• Nomor LK       : ${task.lkNumber || '-'}\n` +
+      `• PIC            : ${task.pic?.name || '-'} (${task.pic?.position || '-'})\n` +
+      `• Target Selesai : ${task.end || '-'}\n` +
+      `• Status         : ${task.status || '-'}\n` +
+      `• Lokasi / Area  : ${task.location || '-'}\n` +
+      `• Dilaporkan oleh: ${reporterName}\n\n` +
+      `Deskripsi:\n${task.desc || '-'}\n\n` +
+      `Silakan tinjau dan berikan arahan melalui Dashboard Monitoring SM:\n` +
+      `http://localhost:3000\n\n` +
+      `--\nSistem EPMD Dashboard PT ANTAM Tbk`;
+
+    let sent = false;
+    let mailError = null;
+
+    // Jika SMTP dikonfigurasi melalui environment variable
+    if (process.env.SMTP_HOST && process.env.SMTP_USER && recipientEmails.length > 0) {
+      try {
+        const transporter = nodemailer.createTransport({
+          host: process.env.SMTP_HOST,
+          port: parseInt(process.env.SMTP_PORT || '587'),
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: {
+            user: process.env.SMTP_USER,
+            pass: process.env.SMTP_PASS
+          }
+        });
+        await transporter.sendMail({
+          from: process.env.SMTP_FROM || `"EPMD Dashboard ANTAM" <${process.env.SMTP_USER}>`,
+          to: recipientEmails.join(', '),
+          subject: subject,
+          text: bodyText
+        });
+        sent = true;
+        console.log(`[NOTIFY CRITICAL] Email sukses terkirim via SMTP ke: ${recipientEmails.join(', ')}`);
+      } catch (err) {
+        mailError = err.message;
+        console.warn(`[NOTIFY CRITICAL] SMTP gagal kirim:`, err.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      sent: sent,
+      notifiedCount: recipientEmails.length,
+      recipients: recipientEmails,
+      subject: subject,
+      body: bodyText,
+      mailError: mailError
+    });
+  } catch (err) {
+    console.error(`[NOTIFY CRITICAL ERROR]`, err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 
 // ---- API: AI Chat (Gemini Proxy) -------------------------------------------
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -354,5 +458,6 @@ app.listen(PORT, () => {
   users = ensureSuperadmin(users);
   writeJSON(USERS_FILE, users);
   readJSON(TASKS_FILE, []);
+  console.log(`[DB] Storage Dir : ${DATA_DIR}`);
   console.log(`[DB] Users loaded: ${users.length}`);
 });

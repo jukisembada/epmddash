@@ -8,10 +8,10 @@ const SUPERADMIN_EMAIL = 'juki.sembada@antam.com';
 function toggleTheme() {
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
   const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-  
+
   document.documentElement.setAttribute('data-theme', newTheme);
   localStorage.setItem('preferredTheme', newTheme);
-  
+
   const themeIcon = document.getElementById('theme-icon');
   if (themeIcon) {
     themeIcon.textContent = newTheme === 'light' ? '☀️' : '🌙';
@@ -21,7 +21,7 @@ function toggleTheme() {
 function initTheme() {
   const savedTheme = localStorage.getItem('preferredTheme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
-  
+
   // Also set icon on DOMContentLoaded or immediately if DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
@@ -353,6 +353,16 @@ function showAppPage() {
     document.querySelectorAll(".nav-item-superadmin").forEach(function (el) { el.classList.add("hidden"); });
   }
 
+  // Management & Superadmin nav items (e.g. Monitoring SM)
+  const isMgmt = isAdmin || user.stream === 'Management';
+  document.querySelectorAll(".nav-item-management").forEach(function (el) {
+    if (isMgmt) {
+      el.classList.remove("hidden");
+    } else {
+      el.classList.add("hidden");
+    }
+  });
+
   // Hide Add Task for Management stream
   const navAddTask = document.getElementById("nav-add-task");
   if (navAddTask) {
@@ -479,22 +489,22 @@ async function handleForgotPassword(e) {
   const errorDiv = document.getElementById("forgot-error");
   const successDiv = document.getElementById("forgot-success");
   const submitBtn = document.getElementById("btn-forgot-submit");
-  
+
   errorDiv.classList.add("hidden");
   successDiv.classList.add("hidden");
-  
+
   if (!email.endsWith("@antam.com")) {
     errorDiv.textContent = typeof translateStr === "function" ? translateStr("err_email_domain") : "Email harus menggunakan domain korporat @antam.com";
     errorDiv.classList.remove("hidden");
     return;
   }
-  
+
   if (!SERVER_MODE) {
-      errorDiv.textContent = "Fitur ini memerlukan koneksi server.";
-      errorDiv.classList.remove("hidden");
-      return;
+    errorDiv.textContent = "Fitur ini memerlukan koneksi server.";
+    errorDiv.classList.remove("hidden");
+    return;
   }
-  
+
   const btnOriginalText = submitBtn.innerHTML;
   submitBtn.innerHTML = '<span>Memproses...</span>';
   submitBtn.disabled = true;
@@ -505,9 +515,9 @@ async function handleForgotPassword(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email })
     });
-    
+
     const res = await r.json();
-    
+
     if (r.ok && res.success) {
       successDiv.textContent = res.message || "Password telah dikirim.";
       successDiv.classList.remove("hidden");
@@ -545,12 +555,12 @@ async function loadPasswordRequests() {
   if (!SERVER_MODE) return;
   const tbody = document.getElementById("password-requests-body");
   const badge = document.getElementById("pass-req-badge");
-  
+
   try {
     const r = await fetch('/api/password-requests');
     if (!r.ok) return;
     const reqs = await r.json();
-    
+
     if (badge) {
       if (reqs.length > 0) {
         badge.textContent = reqs.length;
@@ -559,21 +569,21 @@ async function loadPasswordRequests() {
         badge.classList.add("hidden");
       }
     }
-    
+
     if (!tbody) return;
-    
+
     if (reqs.length === 0) {
       tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permintaan.</td></tr>';
       return;
     }
-    
+
     tbody.innerHTML = '';
     reqs.forEach(req => {
       const tr = document.createElement('tr');
-      const subject = encodeURIComponent("Pemulihan Password - Dashboard MRD-MRE");
-      const bodyText = encodeURIComponent(`Halo ${req.name},\n\nBerikut adalah password akun Anda: ${req.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin Dashboard MRD-MRE ANTAM`);
+      const subject = encodeURIComponent("Pemulihan Password - EPMD Dashboard");
+      const bodyText = encodeURIComponent(`Halo ${req.name},\n\nBerikut adalah password akun Anda: ${req.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin EPMD Dashboard ANTAM`);
       const mailtoLink = `mailto:${req.email}?subject=${subject}&body=${bodyText}`;
-      
+
       tr.innerHTML = `
         <td>
           <div style="font-weight:600;font-size:0.9rem;">${escapeHTML(req.name)}</div>
@@ -589,7 +599,7 @@ async function loadPasswordRequests() {
       `;
       tbody.appendChild(tr);
     });
-  } catch(e) {
+  } catch (e) {
     console.error("Gagal load password requests:", e);
   }
 }
@@ -599,7 +609,7 @@ async function markPasswordRequestDone(id) {
   try {
     await fetch('/api/password-requests/' + id, { method: 'DELETE' });
     setTimeout(loadPasswordRequests, 1000); // Reload after 1 sec
-  } catch(e) {
+  } catch (e) {
     console.error(e);
   }
 }
@@ -633,7 +643,7 @@ function handleRegister(e) {
 
   // Validate stream selection
   if (!stream) {
-    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_select_stream") : "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik)";
+    errDiv.textContent = typeof translateStr === "function" ? translateStr("err_select_stream") : "Silakan pilih salah satu Stream (Nikel, Emas, Bauksit, Geoteknik, GGD)";
     errDiv.classList.remove("hidden");
     return;
   }
@@ -712,6 +722,7 @@ function showSection(sectionId, navElement, isRefresh = false) {
   else if (sectionId === "backup") crumb = typeof translateStr === 'function' ? translateStr('menu_backup') : "Backup & Restore";
   else if (sectionId === "user-management") crumb = typeof translateStr === 'function' ? translateStr('menu_manage_user') : "Kelola User";
   else if (sectionId === "audit-log") crumb = typeof translateStr === 'function' ? translateStr('menu_audit_log') : "Audit Log";
+  else if (sectionId === "sm-monitoring") crumb = typeof translateStr === 'function' ? translateStr('menu_sm_monitoring') : "Monitoring SM";
   document.getElementById("breadcrumb").textContent = crumb;
 
 
@@ -729,6 +740,8 @@ function showSection(sectionId, navElement, isRefresh = false) {
     renderBackupSection();
   } else if (sectionId === "audit-log") {
     renderAuditLog();
+  } else if (sectionId === "sm-monitoring") {
+    renderSmMonitoring();
   }
 
   // Close mobile sidebar if open
@@ -772,8 +785,8 @@ function refreshActiveView() {
       const activeNav = document.querySelector('.stream-nav.active');
       if (activeNav) {
         const stream = activeNav.id.replace('nav-', '');
-        // titlecase stream
-        const formattedStream = stream.charAt(0).toUpperCase() + stream.slice(1);
+        const streamMap = { nikel: 'Nikel', emas: 'Emas', bauksit: 'Bauksit', geoteknik: 'Geoteknik', ggd: 'GGD' };
+        const formattedStream = streamMap[stream.toLowerCase()] || (stream.charAt(0).toUpperCase() + stream.slice(1));
         showStreamFilter(formattedStream, activeNav);
       }
     } else if (sectionId === 'user-management') {
@@ -787,76 +800,312 @@ function refreshActiveView() {
 }
 
 
-function renderDashboard() {
-  const streams = ["Nikel", "Emas", "Bauksit", "Geoteknik"];
-  const counts = { Nikel: 0, Emas: 0, Bauksit: 0, Geoteknik: 0 };
+const DASHBOARD_STATUSES = [
+  { key: "Perencanaan", labelKey: "status_perencanaan", fallback: "Perencanaan", icon: "📝", cls: "perencanaan", color: "var(--status-plan)" },
+  { key: "Berjalan", labelKey: "status_berjalan", fallback: "Berjalan", icon: "🔄", cls: "berjalan", color: "var(--status-progress)" },
+  { key: "Review", labelKey: "status_review", fallback: "Review", icon: "🔍", cls: "review", color: "var(--status-review)" },
+  { key: "Selesai", labelKey: "status_selesai", fallback: "Selesai", icon: "✅", cls: "selesai", color: "var(--status-done)" },
+  { key: "Tertunda", labelKey: "status_tertunda", fallback: "Tertunda", icon: "⏸️", cls: "tertunda", color: "var(--status-delay)" }
+];
 
-  // Clear column contents
-  streams.forEach(stream => {
-    document.getElementById("tasks-" + stream.toLowerCase()).innerHTML = "";
+const STREAM_META = {
+  Nikel: { icon: "🔩" },
+  Emas: { icon: "✨" },
+  Bauksit: { icon: "🪨" },
+  Geoteknik: { icon: "⛰️" },
+  GGD: { icon: "🧭" }
+};
+
+// Helper to get all streams associated with a task (its origin stream + any tagged team member streams)
+function getTaskStreams(task) {
+  if (!task) return [];
+  const set = new Set();
+  if (task.stream) set.add(task.stream);
+  if (task.jobType === 'Tim' && Array.isArray(task.teamMembers)) {
+    task.teamMembers.forEach(function (m) {
+      if (m && m.stream) set.add(m.stream);
+    });
+  }
+  return Array.from(set);
+}
+
+function isTaskInStream(task, stream) {
+  if (!task || !stream) return false;
+  if (task.stream === stream) return true;
+  if (task.jobType === 'Tim' && Array.isArray(task.teamMembers)) {
+    return task.teamMembers.some(function (m) {
+      return m && m.stream === stream;
+    });
+  }
+  return false;
+}
+
+// State of the stream/status popup (so it can refresh after edits/sync)
+let activeLane = null;
+
+function getLaneTasks(stream, statusKey) {
+  return db.tasks
+    .filter(t => {
+      if (!isTaskInStream(t, stream)) return false;
+      const matched = DASHBOARD_STATUSES.find(st => st.key.toLowerCase() === (t.status || "").toLowerCase());
+      return (matched ? matched.key : "Perencanaan") === statusKey;
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function openLaneModal(stream, statusKey) {
+  activeLane = { stream, statusKey };
+  const search = document.getElementById("lane-modal-search");
+  if (search) search.value = "";
+  renderLaneModal();
+  document.getElementById("lane-modal").classList.remove("hidden");
+}
+
+function renderLaneModal() {
+  if (!activeLane) return;
+  const { stream, statusKey } = activeLane;
+  const statusDef = DASHBOARD_STATUSES.find(s => s.key === statusKey);
+  const statusLabel = typeof translateStr === 'function' ? translateStr(statusDef.labelKey) : (statusDef.icon + " " + statusDef.fallback);
+  const streamLabel = typeof translateStr === 'function' ? translateStr('stream_' + stream.toLowerCase()) : stream;
+
+  const allTasks = getLaneTasks(stream, statusKey);
+  const q = (document.getElementById("lane-modal-search")?.value || "").toLowerCase().trim();
+  const tasks = q
+    ? allTasks.filter(t => (t.name + " " + t.desc + " " + (t.pic?.name || "") + " " + (t.lkNumber || "") + " " + (t.location || "")).toLowerCase().includes(q))
+    : allTasks;
+
+  document.getElementById("lane-modal-header").className = `lane-modal-header ${stream.toLowerCase()}-header`;
+  document.getElementById("lane-modal-title").innerHTML =
+    `<span class="lane-modal-stream-icon">${STREAM_META[stream]?.icon || ""}</span>` +
+    `<span>${escapeHTML(streamLabel)}</span>` +
+    `<span class="lane-modal-sep">›</span>` +
+    `<span class="lane-modal-status" style="color:${statusDef.color}">${statusLabel}</span>`;
+  document.getElementById("lane-modal-count").textContent =
+    q ? `${tasks.length} dari ${allTasks.length} pekerjaan` : `${allTasks.length} pekerjaan`;
+
+  const grid = document.getElementById("lane-modal-grid");
+  grid.innerHTML = "";
+  if (tasks.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="empty-icon">📭</div>
+        <p>${q ? 'Tidak ada pekerjaan yang cocok dengan pencarian.' : (typeof translateStr === 'function' ? translateStr('empty_lane') : 'Belum ada pekerjaan')}</p>
+      </div>`;
+    return;
+  }
+  tasks.forEach(task => grid.appendChild(createTaskCard(task)));
+}
+
+function closeLaneModal() {
+  activeLane = null;
+  document.getElementById("lane-modal").classList.add("hidden");
+}
+
+function closeLaneModalOutside(e) {
+  if (e.target.id === "lane-modal") closeLaneModal();
+}
+
+function renderDashboard() {
+  const streams = ["Nikel", "Emas", "Bauksit", "Geoteknik", "GGD"];
+  const counts = { Nikel: 0, Emas: 0, Bauksit: 0, Geoteknik: 0, GGD: 0 };
+
+  // Group tasks by stream and status
+  const tasksByStreamAndStatus = {};
+  streams.forEach(s => {
+    tasksByStreamAndStatus[s] = {
+      Perencanaan: [],
+      Berjalan: [],
+      Review: [],
+      Selesai: [],
+      Tertunda: []
+    };
   });
 
-  // Sort tasks by date (latest first)
   const sortedTasks = [...db.tasks].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   sortedTasks.forEach(task => {
-    const listContainer = document.getElementById("tasks-" + task.stream.toLowerCase());
-    if (listContainer) {
-      counts[task.stream]++;
+    const matchedStatus = DASHBOARD_STATUSES.find(st => st.key.toLowerCase() === (task.status || "").toLowerCase());
+    const statusKey = matchedStatus ? matchedStatus.key : "Perencanaan";
 
-      const card = createTaskCard(task);
-      listContainer.appendChild(card);
-    }
+    // Streams where this task should appear (origin stream + any tagged team member streams)
+    const taskStreams = getTaskStreams(task);
+
+    taskStreams.forEach(streamName => {
+      if (counts[streamName] !== undefined) {
+        counts[streamName]++;
+        if (tasksByStreamAndStatus[streamName][statusKey]) {
+          tasksByStreamAndStatus[streamName][statusKey].push(task);
+        }
+      }
+    });
   });
 
-  // Show empty states if no tasks in column
+  // Render each stream column with 5 status wadah
   streams.forEach(stream => {
     const listContainer = document.getElementById("tasks-" + stream.toLowerCase());
-    if (counts[stream] === 0) {
-      const translatedStream = typeof translateStr === 'function' ? translateStr('stream_' + stream.toLowerCase()) : stream;
-      listContainer.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">📭</div>
-          <p>${typeof translateStr === 'function' ? translateStr('empty_tasks') : 'Belum ada pekerjaan'} ${translatedStream}</p>
+    if (!listContainer) return;
+
+    listContainer.innerHTML = "";
+
+    DASHBOARD_STATUSES.forEach(statusDef => {
+      const tasksInLane = tasksByStreamAndStatus[stream][statusDef.key] || [];
+      const count = tasksInLane.length;
+      const statusLabel = typeof translateStr === 'function' ? translateStr(statusDef.labelKey) : (statusDef.icon + " " + statusDef.fallback);
+
+      // Compact count tile — click to open the full list in a large popup
+      const lane = document.createElement("div");
+      lane.className = `status-lane status-lane-${statusDef.cls}${count === 0 ? ' is-empty' : ''}`;
+      lane.dataset.stream = stream;
+      lane.dataset.status = statusDef.key;
+      lane.title = `Klik untuk melihat pekerjaan ${stream} – ${statusDef.fallback}`;
+      lane.onclick = () => openLaneModal(stream, statusDef.key);
+      lane.innerHTML = `
+        <div class="status-lane-header">
+          <div class="status-lane-title">
+            <span class="status-lane-dot" style="background:${statusDef.color}"></span>
+            <span class="status-lane-name">${statusLabel}</span>
+          </div>
+          <span class="status-lane-count" style="${count > 0 ? `color:${statusDef.color};` : ''}">${count}</span>
         </div>
       `;
-    }
+      listContainer.appendChild(lane);
+    });
 
     // Update badge values
-    document.getElementById("badge-" + stream.toLowerCase()).textContent = counts[stream];
-    document.getElementById("count-" + stream).textContent = counts[stream];
-    document.getElementById("stat-" + stream.toLowerCase()).textContent = counts[stream];
+    const badgeEl = document.getElementById("badge-" + stream.toLowerCase());
+    if (badgeEl) badgeEl.textContent = counts[stream];
+    const countEl = document.getElementById("count-" + stream);
+    if (countEl) countEl.textContent = counts[stream];
+    const statEl = document.getElementById("stat-" + stream.toLowerCase());
+    if (statEl) statEl.textContent = counts[stream];
   });
 
   // Overall Total Stat
-  document.getElementById("stat-total").textContent = db.tasks.length;
+  const totalStat = document.getElementById("stat-total");
+  if (totalStat) totalStat.textContent = db.tasks.length;
+
+  // Active Critical & High Priority Stats
+  const statCritEl = document.getElementById("stat-kritis");
+  if (statCritEl) statCritEl.textContent = db.tasks.filter(t => t.priority === 'Kritis' && t.status !== 'Selesai').length;
+  const statHighEl = document.getElementById("stat-tinggi");
+  if (statHighEl) statHighEl.textContent = db.tasks.filter(t => t.priority === 'Tinggi' && t.status !== 'Selesai').length;
+
+  // Render All Streams Task Detail Table at top of Dashboard
+  const dashTableBody = document.getElementById("dashboard-all-tasks-body");
+  if (dashTableBody) {
+    dashTableBody.innerHTML = "";
+    const dashStreamSelect = document.getElementById("dashboard-filter-stream");
+    const dashStreamFilter = dashStreamSelect ? dashStreamSelect.value : "";
+    const filteredDashTasks = dashStreamFilter
+      ? sortedTasks.filter(t => isTaskInStream(t, dashStreamFilter))
+      : sortedTasks;
+
+    if (filteredDashTasks.length === 0) {
+      dashTableBody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">
+            ${dashStreamFilter ? 'Belum ada pekerjaan pada stream ' + escapeHTML(dashStreamFilter) + '.' : 'Belum ada pekerjaan terdaftar.'}
+          </td>
+        </tr>
+      `;
+    } else {
+      filteredDashTasks.forEach(task => {
+        const tr = document.createElement("tr");
+        tr.style.cursor = "pointer";
+        tr.onclick = () => openTaskDetail(task.id);
+
+        const statusClass = "status-" + (task.status || "Perencanaan").toLowerCase().replace(" ", "-");
+        const taskJobType = task.jobType || 'Individu';
+        const teamCount = (task.teamMembers && task.teamMembers.length) ? task.teamMembers.length : 0;
+        const teamCountLabel = taskJobType === 'Tim' && teamCount > 0
+          ? `<div style="font-size:0.81rem;color:var(--stream-geoteknik);margin-top:2px;font-weight:500;">+${teamCount} anggota tim</div>`
+          : '';
+        const categoryTag = task.jobCategory
+          ? `<span class="task-type-chip" style="background:var(--border-color); color:var(--text-primary); margin-left:6px;">${escapeHTML(task.jobCategory)}</span>`
+          : '';
+        const lkMeta = task.lkNumber
+          ? `<span style="color:var(--text-muted);font-size:0.875rem;font-weight:500;margin-left:8px;">📄 LK: ${escapeHTML(task.lkNumber)}</span>`
+          : '';
+
+        tr.innerHTML =
+          `<td>` +
+          `<div style="font-weight:700;font-size:1.06rem;margin-bottom:5px;">${escapeHTML(task.name)}${lkMeta}</div>` +
+          `<span class="task-type-chip ${taskJobType.toLowerCase()}">${taskJobType === 'Tim' ? '👥' : '👤'} ${taskJobType}</span>` +
+          categoryTag +
+          `</td>` +
+          `<td><span class="user-stream-tag ${(task.stream || '').toLowerCase()}-tag">${escapeHTML(task.stream || '-')}</span></td>` +
+          `<td>` +
+          `<div style="font-size:0.97rem;font-weight:600;">${escapeHTML(task.pic ? task.pic.name : '-')}</div>` +
+          `<div style="font-size:0.875rem;color:var(--text-muted)">${escapeHTML(task.pic ? task.pic.position : '')}</div>` +
+          teamCountLabel +
+          `</td>` +
+          `<td>` +
+          `<div style="display:flex;align-items:center;gap:8px;">` +
+          `<div class="task-card-progress-bar" style="margin-bottom:0;width:64px;">` +
+          `<div class="task-card-progress-fill" style="width:${task.progress || 0}%"></div>` +
+          `</div>` +
+          `<span style="font-size:0.97rem;font-weight:600;">${task.progress || 0}%</span>` +
+          `</div>` +
+          `</td>` +
+          `<td><span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span></td>`;
+
+        dashTableBody.appendChild(tr);
+      });
+    }
+  }
+
+  // Update SM Critical badge in sidebar
+  updateSmCriticalBadge();
+
+  // Keep the open stream/status popup in sync with data changes
+  if (activeLane) renderLaneModal();
+
+  // If SM monitoring is currently active, keep its table updated
+  const smSec = document.getElementById("section-sm-monitoring");
+  if (smSec && smSec.classList.contains("active")) {
+    renderSmMonitoring();
+  }
+
+  // If My Tasks is currently active, keep its table updated
+  const myTasksSec = document.getElementById("section-my-tasks");
+  if (myTasksSec && myTasksSec.classList.contains("active")) {
+    renderMyTasks();
+  }
 }
 
 function createTaskCard(task) {
   const wrapper = document.createElement("div");
   wrapper.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
+
   wrapper.onclick = () => openTaskDetail(task.id);
 
-  const picInitials = task.pic.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+  const picInitials = task.pic && task.pic.name ? task.pic.name.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase() : "PIC";
   const dateFormatted = formatDateString(task.end);
-  const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+  const statusClass = "status-" + (task.status || "Perencanaan").toLowerCase().replace(" ", "-");
+
+  const isCrossStream = activeLane && activeLane.stream && task.stream !== activeLane.stream;
+  const teamChip = task.jobType === 'Tim'
+    ? `<span class="task-card-badge" style="background:rgba(99,102,241,0.2); color:#a5b4fc; border:1px solid rgba(99,102,241,0.4)">👥 Tim (${task.stream})</span>`
+    : '';
 
   wrapper.innerHTML = `
     <div class="task-card-header">
       <div class="task-card-title">${escapeHTML(task.name)}</div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        ${teamChip}
         ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
         <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
       </div>
     </div>
     <p class="task-card-desc">${escapeHTML(task.desc)}</p>
+    ${task.lkNumber ? `<div style="font-size:0.75rem;color:var(--text-secondary);margin:4px 0;">📄 LK: <strong>${escapeHTML(task.lkNumber)}</strong></div>` : ''}
     <div class="task-card-progress-bar">
       <div class="task-card-progress-fill" style="width: ${task.progress}%"></div>
     </div>
     <div class="task-card-footer">
-      <div class="task-card-pic" title="${escapeHTML(task.pic.name)} (${escapeHTML(task.pic.position)})">
+      <div class="task-card-pic" title="${escapeHTML(task.pic ? task.pic.name : '')} (${escapeHTML(task.pic ? task.pic.position : '')})">
         <div class="task-pic-avatar">${picInitials}</div>
-        <span>${escapeHTML(task.pic.name.split(" ")[0])}</span>
+        <span>${escapeHTML(task.pic && task.pic.name ? task.pic.name.split(" ")[0] : '-')}</span>
       </div>
       <div class="task-card-dates">
         <span>📅 Target: ${dateFormatted}</span>
@@ -867,61 +1116,151 @@ function createTaskCard(task) {
   return wrapper;
 }
 
+// ==========================================================================
+// TASK COLLABORATION & PERMISSIONS HELPERS
+// ==========================================================================
+
+function isUserPicOrOwner(task, user) {
+  if (!task || !user || !task.pic) return false;
+  const userEmail = (user.email || '').trim().toLowerCase();
+  const userName = (user.name || '').trim().toLowerCase();
+  const picEmail = (task.pic.email || '').trim().toLowerCase();
+  const picName = (task.pic.name || '').trim().toLowerCase();
+  return (picEmail && picEmail === userEmail) || (picName && picName === userName);
+}
+
+function isUserTeamMember(task, user) {
+  if (!task || !user) return false;
+  if (task.jobType !== 'Tim' || !Array.isArray(task.teamMembers)) return false;
+  const userEmail = (user.email || '').trim().toLowerCase();
+  const userName = (user.name || '').trim().toLowerCase();
+  return task.teamMembers.some(function (m) {
+    if (!m) return false;
+    const mEmail = (m.email || '').trim().toLowerCase();
+    const mName = (m.name || '').trim().toLowerCase();
+    return (mEmail && mEmail === userEmail) || (mName && mName === userName);
+  });
+}
+
+function canUserEditTask(task, user) {
+  if (!task || !user) return false;
+  if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return true;
+  return isUserPicOrOwner(task, user) || isUserTeamMember(task, user);
+}
+
+function canUserCommentOnTask(task, user) {
+  if (!task || !user) return false;
+  if (typeof isSuperAdmin === 'function' && isSuperAdmin()) return true;
+  if (user.stream === 'Management') return true;
+  if (user.stream === task.stream) return true;
+  return isUserPicOrOwner(task, user) || isUserTeamMember(task, user);
+}
+
 function renderMyTasks() {
   const container = document.getElementById("my-tasks-list");
+  if (!container) return;
   container.innerHTML = "";
 
-  const myTasks = db.tasks.filter(t => t.pic.email.toLowerCase() === db.currentUser.email.toLowerCase());
+  const myTasks = db.tasks.filter(t => isUserPicOrOwner(t, db.currentUser) || isUserTeamMember(t, db.currentUser));
+
+  const searchEl = document.getElementById("my-tasks-search");
+  const searchVal = searchEl ? searchEl.value.toLowerCase().trim() : "";
+  const streamFilterEl = document.getElementById("my-tasks-filter-stream");
+  const streamFilter = streamFilterEl ? streamFilterEl.value : "";
+
+  const filtered = myTasks.filter(task => {
+    const matchesSearch = !searchVal ||
+      (task.name && task.name.toLowerCase().includes(searchVal)) ||
+      (task.desc && task.desc.toLowerCase().includes(searchVal)) ||
+      (task.pic && task.pic.name && task.pic.name.toLowerCase().includes(searchVal)) ||
+      (task.lkNumber && task.lkNumber.toLowerCase().includes(searchVal));
+    const matchesStream = !streamFilter || task.stream === streamFilter;
+    return matchesSearch && matchesStream;
+  });
 
   if (myTasks.length === 0) {
     container.innerHTML = `
-      <div class="empty-state" style="grid-column: 1/-1; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color)">
-        <div class="empty-icon">📭</div>
-        <h3>${typeof translateStr === 'function' ? translateStr('empty_my_tasks') : 'Belum Ada Pekerjaan'}</h3>
-        <p>${typeof translateStr === 'function' ? translateStr('empty_my_tasks_desc') : 'Anda belum mengunggah pekerjaan apa pun. Mulai tambahkan pekerjaan sekarang!'}</p>
-        <button class="btn-primary sm" style="margin-top: 15px" onclick="showSection('add-task', document.getElementById('nav-add-task'))">${typeof translateStr === 'function' ? translateStr('btn_add_task') : '+ Tambah Pekerjaan'}</button>
-      </div>
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+          <div style="font-size: 2.2rem; margin-bottom: 10px;">📭</div>
+          <h3 style="font-size: 1rem; color: var(--text-primary); margin-bottom: 6px;">${typeof translateStr === 'function' ? translateStr('empty_my_tasks') : 'Belum Ada Pekerjaan'}</h3>
+          <p style="font-size: 0.85rem; margin-bottom: 15px;">${typeof translateStr === 'function' ? translateStr('empty_my_tasks_desc') : 'Anda belum memiliki pekerjaan pribadi maupun tim. Mulai tambahkan pekerjaan sekarang!'}</p>
+          <button class="btn-primary sm" onclick="showSection('add-task', document.getElementById('nav-add-task'))">${typeof translateStr === 'function' ? translateStr('btn_add_task') : '+ Tambah Pekerjaan'}</button>
+        </td>
+      </tr>
     `;
     return;
   }
 
-  myTasks.forEach(task => {
-    const cardWrap = document.createElement("div");
-    cardWrap.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
-    cardWrap.style.cursor = "default"; // Don't trigger standard details modal on wrapper click
-
-    const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
-    const dateStart = formatDateString(task.start);
-    const dateEnd = formatDateString(task.end);
-
-    cardWrap.innerHTML = `
-      <div class="task-card-header" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">
-        <div class="task-card-title">${escapeHTML(task.name)}</div>
-        <div style="display:flex; gap:6px;">
-          ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
-          <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
-        </div>
-      </div>
-      <p class="task-card-desc" style="cursor: pointer" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.desc)}</p>
-      <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
-        <div>📍 Lokasi: ${escapeHTML(task.location || '-')}</div>
-        <div>⚠️ Prioritas: ${task.priority}</div>
-        <div>📅 ${dateStart} - ${dateEnd}</div>
-      </div>
-      <div class="task-card-progress-bar">
-        <div class="task-card-progress-fill" style="width: ${task.progress}%"></div>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted)">
-        <span>Progress: ${task.progress}%</span>
-        <span>Milestones: ${task.milestones.filter(m => m.checked).length}/${task.milestones.length} Selesai</span>
-      </div>
-      <div class="my-task-action-btns">
-        <button class="btn-card-edit" onclick="editTask('${task.id}')">✏️ Edit</button>
-        <button class="btn-card-delete" onclick="askDeleteTask('${task.id}')">🗑️ Hapus</button>
-      </div>
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">
+          Tidak ada pekerjaan ditemukan.
+        </td>
+      </tr>
     `;
+    return;
+  }
 
-    container.appendChild(cardWrap);
+  filtered.forEach(function (task) {
+    const tr = document.createElement("tr");
+    const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
+    const taskJobType = task.jobType || 'Individu';
+    const teamCount = (task.teamMembers && task.teamMembers.length) ? task.teamMembers.length : 0;
+    const teamCountLabel = taskJobType === 'Tim' && teamCount > 0
+      ? '<div style="font-size:0.81rem;color:var(--stream-geoteknik);margin-top:2px;font-weight:500;">+' + teamCount + ' anggota tim</div>'
+      : '';
+
+    const isPic = isUserPicOrOwner(task, db.currentUser);
+    const roleBadge = isPic
+      ? '<span class="task-card-badge" style="background:rgba(52,211,153,0.15); color:#34d399; border:1px solid rgba(52,211,153,0.3)">👤 PIC Utama</span>'
+      : '<span class="task-card-badge" style="background:rgba(99,102,241,0.2); color:#a5b4fc; border:1px solid rgba(99,102,241,0.4)">👥 Anggota Tim</span>';
+
+    const canEditThis = canUserEditTask(task, db.currentUser);
+    const canDeleteThis = isPic || (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (db.currentUser && db.currentUser.stream === task.stream);
+
+    const categoryTag = task.jobCategory ? '<span class="task-type-chip" style="background:var(--border-color); color:var(--text-primary); margin-left:6px;">' + task.jobCategory + '</span>' : '';
+
+    let actionBtns = '';
+    if (canEditThis) {
+      actionBtns += '<button class="btn-table-edit" onclick="event.stopPropagation(); editTask(\'' + task.id + '\')">✏️ Edit</button>';
+    }
+    if (canDeleteThis) {
+      actionBtns += '<button class="btn-table-delete" onclick="event.stopPropagation(); askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>';
+    }
+
+    const lkMeta = task.lkNumber ? '<span style="color:var(--text-muted);font-size:0.875rem;font-weight:500;margin-left:8px;">📄 LK: ' + escapeHTML(task.lkNumber) + '</span>' : '';
+
+    tr.innerHTML =
+      '<td style="cursor:pointer" onclick="openTaskDetail(\'' + task.id + '\')">' +
+      '<div style="font-weight:700;font-size:1.06rem;margin-bottom:5px;">' + escapeHTML(task.name) + lkMeta + '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+      roleBadge +
+      '<span class="task-type-chip ' + taskJobType.toLowerCase() + '">' + (taskJobType === 'Tim' ? '👥' : '👤') + ' ' + taskJobType + '</span>' +
+      categoryTag +
+      '</div>' +
+      '</td>' +
+      '<td><span class="user-stream-tag ' + task.stream.toLowerCase() + '-tag">' + task.stream + '</span></td>' +
+      '<td>' +
+      '<div style="font-size:0.97rem;font-weight:600;">' + escapeHTML(task.pic ? task.pic.name : '-') + '</div>' +
+      '<div style="font-size:0.875rem;color:var(--text-muted)">' + escapeHTML(task.pic ? task.pic.position : '') + '</div>' +
+      teamCountLabel +
+      '</td>' +
+      '<td>' +
+      '<div style="display:flex;align-items:center;gap:8px;">' +
+      '<div class="task-card-progress-bar" style="margin-bottom:0;width:64px;">' +
+      '<div class="task-card-progress-fill" style="width:' + task.progress + '%"></div>' +
+      '</div>' +
+      '<span style="font-size:0.97rem;font-weight:600;">' + task.progress + '%</span>' +
+      '</div>' +
+      '</td>' +
+      '<td><span class="task-card-badge ' + statusClass + '">' + translateTaskStatus(task.status) + '</span></td>' +
+      '<td style="text-align:right">' +
+      actionBtns +
+      '</td>';
+
+    container.appendChild(tr);
   });
 }
 
@@ -954,7 +1293,7 @@ function renderStreamFilteredList(stream) {
   const tableBody = document.getElementById("stream-filter-table-body");
   tableBody.innerHTML = "";
 
-  const streamTasks = db.tasks.filter(t => t.stream === stream);
+  const streamTasks = db.tasks.filter(t => isTaskInStream(t, stream));
 
   // Set visual mode active class on render
   setStreamViewMode(streamViewMode);
@@ -984,6 +1323,11 @@ function renderStreamFilteredList(stream) {
     cardWrap.className = `task-card-wrap ${task.stream.toLowerCase()}-border`;
     cardWrap.onclick = () => openTaskDetail(task.id);
 
+    const isOrigin = task.stream === stream;
+    const teamChip = !isOrigin && task.jobType === 'Tim'
+      ? `<span class="task-card-badge" style="background:rgba(99,102,241,0.2); color:#a5b4fc; border:1px solid rgba(99,102,241,0.4)">👥 Tim (${task.stream})</span>`
+      : '';
+
     const statusClass = "status-" + task.status.toLowerCase().replace(" ", "-");
     const dateStart = formatDateString(task.start);
     const dateEnd = formatDateString(task.end);
@@ -992,14 +1336,19 @@ function renderStreamFilteredList(stream) {
     cardWrap.innerHTML = `
       <div class="task-card-header">
         <div class="task-card-title">${escapeHTML(task.name)}</div>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          ${teamChip}
           ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1)">${task.jobCategory}</span>` : ''}
+          <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
+        </div>
+      </div>
           <span class="task-card-badge ${statusClass}">${translateTaskStatus(task.status)}</span>
         </div>
       </div>
       <p class="task-card-desc">${escapeHTML(task.desc)}</p>
       <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
         <div>📍 Lokasi: ${escapeHTML(task.location || '-')}</div>
+        ${task.lkNumber ? `<div>📄 No. LK: ${escapeHTML(task.lkNumber)}</div>` : ''}
         <div>📅 ${dateStart} - ${dateEnd}</div>
       </div>
       <div class="task-card-progress-bar">
@@ -1023,19 +1372,21 @@ function renderStreamFilteredList(stream) {
 
     tr.innerHTML = `
       <td>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
           <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary);">
             ${escapeHTML(task.name)}
           </div>
+          ${teamChip}
           ${task.jobCategory ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1); padding: 2px 8px;">${task.jobCategory}</span>` : ''}
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
           ${escapeHTML(task.desc)}
         </div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 8px;">
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap;">
           <span>📍 ${escapeHTML(task.location || '-')}</span>
+          ${task.lkNumber ? `<span>•</span><span>📄 LK: ${escapeHTML(task.lkNumber)}</span>` : ''}
           <span>•</span>
-          <span>⚠️ Prioritas: ${task.priority || 'Normal'}</span>
+          <span>⚠️ Prioritas: ${normalizeTaskPriority(task.priority)}</span>
         </div>
       </td>
       <td>
@@ -1084,7 +1435,7 @@ function addMilestone(text = "", checked = false) {
   const div = document.createElement("div");
   div.className = "milestone-item";
   div.innerHTML = `
-    <input type="text" class="form-input milestone-input-text" placeholder="Nama milestone / tahap kerja" value="${escapeHTML(text)}" required />
+    <input type="text" class="form-input milestone-input-text" placeholder="Nama milestone / tahap kerja" value="${escapeHTML(text)}" />
     <input type="checkbox" class="detail-milestone-checkbox milestone-input-check" ${checked ? 'checked' : ''} />
     <button type="button" class="btn-remove-milestone" onclick="this.parentElement.remove()">✕</button>
   `;
@@ -1098,9 +1449,9 @@ function resetTaskForm() {
   document.getElementById("progress-value").textContent = "0%";
   document.getElementById("milestones-container").innerHTML = "";
 
-  // Reset job type to Individu and Category to KPI
+  // Reset job type to Individu and Category to optional (empty)
   setJobType('Individu');
-  setJobCategory('KPI');
+  setJobCategory('');
   selectedTeamMembers = [];
   updateSelectedMembersDisplay();
 
@@ -1134,10 +1485,12 @@ function setJobType(type) {
   }
 }
 
-function setJobCategory(cat) {
-  document.getElementById('task-job-category').value = cat;
-  document.getElementById('btn-kpi').classList.toggle('active', cat === 'KPI');
-  document.getElementById('btn-non-kpi').classList.toggle('active', cat === 'Non-KPI');
+function setJobCategory(cat, allowToggle) {
+  const input = document.getElementById('task-job-category');
+  const nextVal = (allowToggle && input && input.value === cat) ? '' : (cat || '');
+  if (input) input.value = nextVal;
+  document.getElementById('btn-kpi').classList.toggle('active', nextVal === 'KPI');
+  document.getElementById('btn-non-kpi').classList.toggle('active', nextVal === 'Non-KPI');
 }
 
 
@@ -1249,12 +1602,13 @@ function handleAddTask(e) {
   const stream = document.getElementById("task-stream").value;
   const status = document.getElementById("task-status").value;
   const location = document.getElementById("task-location").value.trim();
+  const lkNumber = document.getElementById("task-lk-number") ? document.getElementById("task-lk-number").value.trim() : "";
   const priority = document.getElementById("task-priority").value;
   const start = document.getElementById("task-start").value;
   const end = document.getElementById("task-end").value;
   const progress = parseInt(document.getElementById("task-progress").value);
   const jobType = document.getElementById("task-job-type").value || 'Individu';
-  const jobCategory = document.getElementById("task-job-category").value || 'KPI';
+  const jobCategory = document.getElementById("task-job-category").value || '';
   const teamMembers = jobType === 'Tim' ? selectedTeamMembers.slice() : [];
 
   // Gather milestones
@@ -1274,7 +1628,7 @@ function handleAddTask(e) {
       const origTask = db.tasks[index];
       db.tasks[index] = Object.assign({}, origTask, {
         name: name, desc: desc, stream: stream, status: status,
-        location: location, priority: priority, start: start, end: end,
+        location: location, lkNumber: lkNumber, priority: priority, start: start, end: end,
         progress: progress, milestones: milestones,
         jobType: jobType, jobCategory: jobCategory, teamMembers: teamMembers
       });
@@ -1285,7 +1639,7 @@ function handleAddTask(e) {
     const newTask = {
       id: "task-" + Date.now(),
       name: name, desc: desc, stream: stream, status: status,
-      location: location, priority: priority, start: start, end: end,
+      location: location, lkNumber: lkNumber, priority: priority, start: start, end: end,
       progress: progress, jobType: jobType, jobCategory: jobCategory, teamMembers: teamMembers,
       pic: {
         name: db.currentUser.name,
@@ -1302,6 +1656,27 @@ function handleAddTask(e) {
 
   saveToStorage("tasks", db.tasks);
 
+  // Trigger email notification to Senior Manager / Management if task is Significant / Critical
+  if (priority === 'Signifikan' || priority === 'Kritis') {
+    const savedTask = editingTaskId
+      ? db.tasks.find(function (t) { return t.id === editingTaskId; })
+      : db.tasks[db.tasks.length - 1];
+
+    if (savedTask) {
+      fetch('/api/notify-critical', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: savedTask, user: db.currentUser })
+      }).then(r => r.json()).then(res => {
+        if (res && res.success && res.notifiedCount > 0) {
+          showToast(`Notifikasi email Kritis dikirim ke ${res.notifiedCount} pimpinan.`, "info");
+        }
+      }).catch(err => {
+        console.warn('Gagal memicu notifikasi email Kritis:', err);
+      });
+    }
+  }
+
   if (editingTaskId) {
     showSection("my-tasks", document.getElementById("nav-my-tasks"));
   } else {
@@ -1316,6 +1691,11 @@ function editTask(id) {
   const task = db.tasks.find(function (t) { return t.id === id; });
   if (!task) return;
 
+  if (!canUserEditTask(task, db.currentUser)) {
+    showToast("Anda tidak memiliki izin untuk mengedit pekerjaan ini.", "error");
+    return;
+  }
+
   editingTaskId = task.id;
 
   document.getElementById("breadcrumb").textContent = "Edit Pekerjaan";
@@ -1326,7 +1706,13 @@ function editTask(id) {
   document.getElementById("task-stream").value = task.stream;
   document.getElementById("task-status").value = task.status;
   document.getElementById("task-location").value = task.location || "";
-  document.getElementById("task-priority").value = task.priority || "Normal";
+  if (document.getElementById("task-lk-number")) {
+    document.getElementById("task-lk-number").value = task.lkNumber || "";
+  }
+  const normalizedPriority = (task.priority === "Signifikan" || task.priority === "Kritis" || task.priority === "Tinggi")
+    ? "Signifikan"
+    : "Biasa";
+  document.getElementById("task-priority").value = normalizedPriority;
   document.getElementById("task-start").value = task.start;
   document.getElementById("task-end").value = task.end;
   document.getElementById("task-progress").value = task.progress;
@@ -1335,7 +1721,7 @@ function editTask(id) {
   // Restore job type & team members & category
   selectedTeamMembers = task.teamMembers ? task.teamMembers.slice() : [];
   setJobType(task.jobType || 'Individu');
-  setJobCategory(task.jobCategory || 'KPI');
+  setJobCategory(task.jobCategory || '');
   updateSelectedMembersDisplay();
 
   // Re-build milestones list
@@ -1367,8 +1753,10 @@ function openTaskDetail(id) {
   const startStr = formatDateString(task.start);
   const endStr = formatDateString(task.end);
 
-  // Check if current user is owner
-  const isOwner = db.currentUser && db.currentUser.email.toLowerCase() === task.pic.email.toLowerCase();
+  // Check permissions: owner, tagged team member, or superadmin
+  const isOwner = isUserPicOrOwner(task, db.currentUser);
+  const isTeamMember = isUserTeamMember(task, db.currentUser);
+  const canEdit = canUserEditTask(task, db.currentUser);
 
   let milestonesHTML = "";
   if (task.milestones && task.milestones.length > 0) {
@@ -1377,7 +1765,7 @@ function openTaskDetail(id) {
         <div class="detail-milestone-row ${m.checked ? 'checked' : ''}">
           <div class="detail-milestone-dot"></div>
           <span class="detail-milestone-text">${escapeHTML(m.text)}</span>
-          ${isOwner ?
+          ${canEdit ?
           `<input type="checkbox" class="detail-milestone-checkbox" ${m.checked ? 'checked' : ''} onchange="toggleDetailMilestone('${task.id}', ${idx}, this)" />` :
           `<input type="checkbox" class="detail-milestone-checkbox" ${m.checked ? 'checked' : ''} disabled />`
         }
@@ -1421,7 +1809,8 @@ function openTaskDetail(id) {
     '<div class="detail-meta-row">' +
     '<div class="detail-meta-item">👤 <strong>PIC:</strong> ' + escapeHTML(task.pic.name) + ' (' + escapeHTML(task.pic.position) + ')</div>' +
     '<div class="detail-meta-item">📍 <strong>Area:</strong> ' + escapeHTML(task.location || '-') + '</div>' +
-    '<div class="detail-meta-item">⚠️ <strong>Prioritas:</strong> ' + (task.priority || 'Normal') + '</div>' +
+    (task.lkNumber ? '<div class="detail-meta-item">📄 <strong>No. LK:</strong> ' + escapeHTML(task.lkNumber) + '</div>' : '') +
+    '<div class="detail-meta-item">⚠️ <strong>Prioritas:</strong> ' + normalizeTaskPriority(task.priority) + '</div>' +
     '</div>' +
     '</div>' +
     '<div class="detail-body">' +
@@ -1446,11 +1835,11 @@ function openTaskDetail(id) {
     '<div>' +
     '<h3 class="detail-section-title">Milestones / Tahapan Kerja</h3>' +
     '<div class="detail-milestones-list">' + milestonesHTML + '</div>' +
-    (isOwner ? '<p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">💡 Sebagai PIC, Anda dapat menandai/mencentang tahapan di atas langsung dari sini.</p>' : '') +
+    (canEdit ? '<p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">💡 Sebagai ' + (isOwner ? 'PIC' : 'Anggota Tim') + ', Anda dapat menandai/mencentang tahapan di atas langsung dari sini.</p>' : '') +
     '</div>';
 
   // Build Comments Section
-  const canComment = isSuperAdmin() || (db.currentUser && (db.currentUser.stream === 'Management' || db.currentUser.stream === task.stream));
+  const canComment = canUserCommentOnTask(task, db.currentUser);
   let commentsHTML = '';
   if (task.comments && task.comments.length > 0) {
     commentsHTML = task.comments.map(c => `
@@ -1471,7 +1860,16 @@ function openTaskDetail(id) {
       <input type="text" id="new-comment-input" class="form-input" placeholder="Tulis komentar..." style="flex:1;" onkeydown="if(event.key === 'Enter') submitComment('${task.id}')" />
       <button class="btn-primary sm" onclick="submitComment('${task.id}')">Kirim</button>
     </div>
-  ` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">🔒 Anda hanya dapat berkomentar pada stream Anda sendiri.</p>`;
+  ` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">🔒 Anda hanya dapat berkomentar pada stream Anda sendiri atau pekerjaan tim yang melibatkan Anda.</p>`;
+
+  let actionButtonsHTML = '';
+  if (canEdit) {
+    actionButtonsHTML += '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>';
+  }
+  const canDeleteThisTask = isOwner || (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (db.currentUser && db.currentUser.stream === task.stream);
+  if (canDeleteThisTask) {
+    actionButtonsHTML += '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>';
+  }
 
   content.innerHTML +=
     '<div style="margin-top:20px; border-top:1px dashed var(--border-color); padding-top:15px;">' +
@@ -1479,10 +1877,9 @@ function openTaskDetail(id) {
     '<div class="detail-comments-list" style="max-height:250px; overflow-y:auto; padding-right:4px;">' + commentsHTML + '</div>' +
     commentInputHTML +
     '</div>' +
-    (isOwner ?
+    (actionButtonsHTML ?
       '<div style="display:flex;gap:12px;margin-top:15px;border-top:1px solid var(--border-color);padding-top:15px;">' +
-      '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>' +
-      '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>' +
+      actionButtonsHTML +
       '</div>' : '') +
     '</div>';
 
@@ -1537,6 +1934,8 @@ function toggleDetailMilestone(taskId, milestoneIndex, checkbox) {
 
   // Re-render whole dashboard & lists to keep accurate sync
   saveToStorage("tasks", db.tasks);
+
+
   renderDashboard();
   renderMyTasks();
 }
@@ -1551,6 +1950,11 @@ async function submitComment(taskId) {
   if (index === -1) return;
 
   const task = db.tasks[index];
+  if (!canUserCommentOnTask(task, db.currentUser)) {
+    showToast("Anda tidak memiliki izin berkomentar pada pekerjaan ini.", "error");
+    return;
+  }
+
   if (!task.comments) task.comments = [];
 
   task.comments.push({
@@ -1563,8 +1967,10 @@ async function submitComment(taskId) {
 
   try {
     logAction("ADD_COMMENT", "Menambahkan komentar pada pekerjaan ID: " + taskId);
-    saveToStorage("tasks", db.tasks); // Optimistic UI
-    
+    saveToStorage("tasks", db.tasks);
+
+    // Optimistic UI
+
     // We update on server if possible
     if (typeof saveTasksToServer === 'function') {
       await saveTasksToServer(db.tasks);
@@ -1572,7 +1978,7 @@ async function submitComment(taskId) {
     }
     showToast('Komentar berhasil ditambahkan!', 'success');
     openTaskDetail(taskId); // Refresh modal
-  } catch(e) {
+  } catch (e) {
     showToast('Gagal menyimpan komentar.', 'error');
   }
 }
@@ -1585,9 +1991,10 @@ function askDeleteTask(id) {
   const task = db.tasks.find(t => t.id === id);
   if (!task) return;
 
-  const canDelete = isSuperAdmin() || (db.currentUser && db.currentUser.stream === task.stream);
+  const isOwner = isUserPicOrOwner(task, db.currentUser);
+  const canDelete = isSuperAdmin() || isOwner || (db.currentUser && db.currentUser.stream === task.stream);
   if (!canDelete) {
-    showToast("Anda hanya dapat menghapus pekerjaan dari stream Anda sendiri.", "error");
+    showToast("Anda hanya dapat menghapus pekerjaan yang Anda buat atau dari stream Anda sendiri.", "error");
     return;
   }
 
@@ -1622,6 +2029,8 @@ function confirmDelete() {
   db.tasks = db.tasks.filter(t => t.id !== taskToDeleteId);
   logAction("DELETE_TASK", "Menghapus pekerjaan dengan ID: " + taskToDeleteId);
   saveToStorage("tasks", db.tasks);
+
+
 
   showToast("Pekerjaan berhasil dihapus.", "success");
 
@@ -1726,7 +2135,7 @@ function renderManageTasks() {
     const taskJobType = task.jobType || 'Individu';
     const teamCount = (task.teamMembers && task.teamMembers.length) ? task.teamMembers.length : 0;
     const teamCountLabel = taskJobType === 'Tim' && teamCount > 0
-      ? '<div style="font-size:0.7rem;color:var(--stream-geoteknik);margin-top:2px;">+' + teamCount + ' anggota tim</div>'
+      ? '<div style="font-size:0.81rem;color:var(--stream-geoteknik);margin-top:2px;font-weight:500;">+' + teamCount + ' anggota tim</div>'
       : '';
 
     const canDelete = isSuperAdmin() || (db.currentUser && db.currentUser.stream === task.stream);
@@ -1738,22 +2147,22 @@ function renderManageTasks() {
 
     tr.innerHTML =
       '<td style="cursor:pointer" onclick="openTaskDetail(\'' + task.id + '\')">' +
-      '<div style="font-weight:600;margin-bottom:4px;">' + escapeHTML(task.name) + '</div>' +
+      '<div style="font-weight:700;font-size:1.06rem;margin-bottom:5px;">' + escapeHTML(task.name) + '</div>' +
       '<span class="task-type-chip ' + taskJobType.toLowerCase() + '">' + (taskJobType === 'Tim' ? '👥' : '👤') + ' ' + taskJobType + '</span>' +
       categoryTag +
       '</td>' +
       '<td><span class="user-stream-tag ' + task.stream.toLowerCase() + '-tag">' + task.stream + '</span></td>' +
       '<td>' +
-      '<div style="font-size:0.85rem">' + escapeHTML(task.pic.name) + '</div>' +
-      '<div style="font-size:0.75rem;color:var(--text-muted)">' + escapeHTML(task.pic.position) + '</div>' +
+      '<div style="font-size:0.97rem;font-weight:600;">' + escapeHTML(task.pic.name) + '</div>' +
+      '<div style="font-size:0.875rem;color:var(--text-muted)">' + escapeHTML(task.pic.position) + '</div>' +
       teamCountLabel +
       '</td>' +
       '<td>' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-      '<div class="task-card-progress-bar" style="margin-bottom:0;width:60px;">' +
+      '<div class="task-card-progress-bar" style="margin-bottom:0;width:64px;">' +
       '<div class="task-card-progress-fill" style="width:' + task.progress + '%"></div>' +
       '</div>' +
-      '<span>' + task.progress + '%</span>' +
+      '<span style="font-size:0.97rem;font-weight:600;">' + task.progress + '%</span>' +
       '</div>' +
       '</td>' +
       '<td><span class="task-card-badge ' + statusClass + '">' + translateTaskStatus(task.status) + '</span></td>' +
@@ -1773,7 +2182,8 @@ var PIC_AVATAR_COLORS = {
   Nikel: { bg: 'var(--stream-nikel)', text: '#0b0f19' },
   Emas: { bg: 'var(--stream-emas)', text: '#0b0f19' },
   Bauksit: { bg: 'var(--stream-bauksit)', text: '#fff' },
-  Geoteknik: { bg: 'var(--stream-geoteknik)', text: '#fff' }
+  Geoteknik: { bg: 'var(--stream-geoteknik)', text: '#fff' },
+  GGD: { bg: 'var(--stream-ggd)', text: '#fff' }
 };
 
 var picToDeleteEmail = null;
@@ -1791,7 +2201,8 @@ function renderPicList() {
     { key: 'Nikel', icon: '🔩', color: 'var(--stream-nikel)', rgb: 'var(--stream-nikel-rgb)' },
     { key: 'Emas', icon: '✨', color: 'var(--stream-emas)', rgb: 'var(--stream-emas-rgb)' },
     { key: 'Bauksit', icon: '🪨', color: 'var(--stream-bauksit)', rgb: 'var(--stream-bauksit-rgb)' },
-    { key: 'Geoteknik', icon: '⛰️', color: 'var(--stream-geoteknik)', rgb: 'var(--stream-geoteknik-rgb)' }
+    { key: 'Geoteknik', icon: '⛰️', color: 'var(--stream-geoteknik)', rgb: 'var(--stream-geoteknik-rgb)' },
+    { key: 'GGD', icon: '🧭', color: 'var(--stream-ggd)', rgb: 'var(--stream-ggd-rgb)' }
   ];
 
   statsRow.innerHTML = streams.map(function (s) {
@@ -1895,7 +2306,7 @@ function approvePic(email) {
 
   // Open default mail client (e.g., Outlook) via mailto: URL
   const recipient = encodeURIComponent(user.email);
-  const subject = encodeURIComponent("Persetujuan Aktivasi Akun - ANTAM MRD-MRE");
+  const subject = encodeURIComponent("Persetujuan Aktivasi Akun - ANTAM EPMD Dashboard");
   const bodyText = `Halo rekan Geologist/Engineer,
 
 Selamat! Permintaan pendaftaran akun Anda dengan email ${user.email} telah disetujui oleh Superadmin.
@@ -1903,7 +2314,7 @@ Selamat! Permintaan pendaftaran akun Anda dengan email ${user.email} telah diset
 Kini Anda sudah dapat masuk ke sistem Dashboard Pekerjaan Terpadu ANTAM menggunakan alamat email korporat dan password yang Anda daftarkan sebelumnya.
 
 Salam,
-Superadmin ANTAM MRD-MRE`;
+Superadmin ANTAM EPMD Dashboard`;
   const body = encodeURIComponent(bodyText);
   const mailtoUrl = `mailto:${recipient}?subject=${subject}&body=${body}`;
 
@@ -1989,6 +2400,8 @@ function clearAllTasksConfirm() {
       db.tasks = [];
       logAction("CLEAR_TASKS", "Mengosongkan seluruh pekerjaan sistem");
       saveToStorage("tasks", db.tasks);
+
+
       showToast("Seluruh pekerjaan berhasil dibersihkan.", "success");
       renderDashboard();
       renderManageTasks();
@@ -1998,6 +2411,7 @@ function clearAllTasksConfirm() {
       document.getElementById("count-Emas").textContent = 0;
       document.getElementById("count-Bauksit").textContent = 0;
       document.getElementById("count-Geoteknik").textContent = 0;
+      if (document.getElementById("count-GGD")) document.getElementById("count-GGD").textContent = 0;
     }
   }
 }
@@ -2374,11 +2788,11 @@ function showUserManagement(navElement) {
 
   document.getElementById('breadcrumb').textContent = typeof translateStr === 'function' ? translateStr('menu_manage_user') : 'Kelola User';
   renderUserManagement();
-  
+
   if (typeof loadPasswordRequests === 'function') {
     loadPasswordRequests(); // update the badge if there are any requests
   }
-  
+
   document.body.classList.remove('sidebar-open');
 }
 
@@ -2561,9 +2975,9 @@ async function handleUmSubmit(e) {
 
 function logAction(action, detail) {
   if (!db.currentUser) return;
-  
+
   const currentLang = localStorage.getItem('preferredLanguage') || 'id';
-  
+
   const newLog = {
     id: Date.now().toString(),
     timestamp: new Date().toISOString(),
@@ -2580,14 +2994,14 @@ function logAction(action, detail) {
 function renderAuditLog() {
   const tbody = document.getElementById("audit-log-body");
   if (!tbody) return;
-  
+
   const search = document.getElementById("audit-search") ? document.getElementById("audit-search").value.toLowerCase() : '';
-  
+
   let filtered = db.auditLogs;
   if (search) {
-    filtered = filtered.filter(l => 
-      l.user.toLowerCase().includes(search) || 
-      l.action.toLowerCase().includes(search) || 
+    filtered = filtered.filter(l =>
+      l.user.toLowerCase().includes(search) ||
+      l.action.toLowerCase().includes(search) ||
       l.detail.toLowerCase().includes(search)
     );
   }
@@ -2602,8 +3016,8 @@ function renderAuditLog() {
 
   tbody.innerHTML = filtered.map(l => {
     const timeFormatted = new Date(l.timestamp).toLocaleString(locale, {
-      year: 'numeric', month: 'short', day: 'numeric', 
-      hour: '2-digit', minute:'2-digit', second:'2-digit'
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
     return `
       <tr>
@@ -2616,7 +3030,7 @@ function renderAuditLog() {
   }).join('');
 }
 
-window.clearAuditLog = function() {
+window.clearAuditLog = function () {
   if (confirm("Apakah Anda yakin ingin menghapus SELURUH riwayat audit log? Aksi ini tidak dapat dibatalkan.")) {
     db.auditLogs = [];
     saveToStorage('audit', db.auditLogs);
@@ -2625,4 +3039,313 @@ window.clearAuditLog = function() {
     logAction("CLEAR_AUDIT", "Mengosongkan seluruh riwayat audit log");
   }
 };
+
+// ==========================================================================
+// SENIOR MANAGER (SM) PRIORITY MONITORING
+// ==========================================================================
+
+let smActiveTab = 'active'; // 'active' | 'completed'
+let smStatFilter = 'all';   // 'all' | 'critical' | 'high' | 'overdue' | 'near'
+
+function normalizeTaskPriority(prio) {
+  if (prio === 'Signifikan' || prio === 'Kritis' || prio === 'Tinggi') return 'Signifikan';
+  return 'Biasa';
+}
+
+function isSignificantPriority(prio) {
+  return normalizeTaskPriority(prio) === 'Signifikan';
+}
+
+function updateSmCriticalBadge() {
+  const badge = document.getElementById("count-sm-critical");
+  if (!badge) return;
+  const criticalActive = db.tasks.filter(t => isSignificantPriority(t.priority) && t.status !== 'Selesai').length;
+  if (criticalActive > 0) {
+    badge.textContent = criticalActive;
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function switchSmTab(tab) {
+  smActiveTab = tab;
+  const activeBtn = document.getElementById("sm-tab-active-btn");
+  const completedBtn = document.getElementById("sm-tab-completed-btn");
+  const containerActive = document.getElementById("sm-container-active");
+  const containerCompleted = document.getElementById("sm-container-completed");
+
+  if (activeBtn && completedBtn && containerActive && containerCompleted) {
+    if (tab === 'active') {
+      activeBtn.classList.add("active");
+      completedBtn.classList.remove("active");
+      containerActive.classList.remove("hidden");
+      containerCompleted.classList.add("hidden");
+    } else {
+      activeBtn.classList.remove("active");
+      completedBtn.classList.add("active");
+      containerActive.classList.add("hidden");
+      containerCompleted.classList.remove("hidden");
+    }
+  }
+  renderSmMonitoring();
+}
+
+function filterSmByStat(type) {
+  if (type === 'completed') {
+    switchSmTab('completed');
+    return;
+  }
+  switchSmTab('active');
+  const prioSelect = document.getElementById("sm-filter-priority");
+  if (type === 'critical') {
+    if (prioSelect) prioSelect.value = 'Signifikan';
+    smStatFilter = 'critical';
+  } else if (type === 'high') {
+    if (prioSelect) prioSelect.value = 'Biasa';
+    smStatFilter = 'high';
+  } else if (type === 'overdue') {
+    if (prioSelect) prioSelect.value = '';
+    smStatFilter = smStatFilter === 'overdue' ? 'all' : 'overdue';
+  } else if (type === 'near') {
+    if (prioSelect) prioSelect.value = '';
+    smStatFilter = smStatFilter === 'near' ? 'all' : 'near';
+  } else {
+    smStatFilter = 'all';
+  }
+  renderSmMonitoring();
+}
+
+function getTaskDaysDiff(endDateStr) {
+  if (!endDateStr) return null;
+  const target = new Date(endDateStr);
+  if (isNaN(target.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  const diffTime = target.getTime() - today.getTime();
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+}
+
+function renderSmMonitoring() {
+  const containerActive = document.getElementById("sm-container-active");
+  const containerCompleted = document.getElementById("sm-container-completed");
+  if (!containerActive || !containerCompleted) return;
+
+  // Include all tasks (Signifikan & Biasa) in SM monitoring
+  const allPriorityTasks = db.tasks.slice();
+
+  const activeTasks = allPriorityTasks.filter(t => t.status !== 'Selesai');
+  const completedTasks = allPriorityTasks.filter(t => t.status === 'Selesai');
+
+  // Compute executive KPI stats: Signifikan vs Biasa
+  const criticalCount = activeTasks.filter(t => normalizeTaskPriority(t.priority) === 'Signifikan').length;
+  const highCount = activeTasks.filter(t => normalizeTaskPriority(t.priority) === 'Biasa').length;
+  const overdueCount = activeTasks.filter(t => {
+    const diff = getTaskDaysDiff(t.end);
+    return diff !== null && diff < 0;
+  }).length;
+  const nearCount = activeTasks.filter(t => {
+    const diff = getTaskDaysDiff(t.end);
+    return diff !== null && diff >= 0 && diff <= 3;
+  }).length;
+  const completedCount = completedTasks.length;
+
+  // Update KPI counters
+  const elCrit = document.getElementById("sm-stat-critical");
+  const elHigh = document.getElementById("sm-stat-high");
+  const elOverdue = document.getElementById("sm-stat-overdue");
+  const elNear = document.getElementById("sm-stat-near");
+  const elComp = document.getElementById("sm-stat-completed");
+  const elCountAct = document.getElementById("sm-count-active");
+  const elCountComp = document.getElementById("sm-count-completed");
+
+  if (elCrit) elCrit.textContent = criticalCount;
+  if (elHigh) elHigh.textContent = highCount;
+  if (elOverdue) elOverdue.textContent = overdueCount;
+  if (elNear) elNear.textContent = nearCount;
+  if (elComp) elComp.textContent = completedCount;
+  if (elCountAct) elCountAct.textContent = activeTasks.length;
+  if (elCountComp) elCountComp.textContent = completedCount;
+
+  // Filter controls
+  const searchVal = document.getElementById("sm-search") ? document.getElementById("sm-search").value.trim().toLowerCase() : "";
+  const filterStream = document.getElementById("sm-filter-stream") ? document.getElementById("sm-filter-stream").value : "";
+  const filterPriority = document.getElementById("sm-filter-priority") ? document.getElementById("sm-filter-priority").value : "";
+
+  function filterList(list) {
+    return list.filter(t => {
+      if (filterStream && t.stream !== filterStream) return false;
+      if (filterPriority && normalizeTaskPriority(t.priority) !== filterPriority) return false;
+      if (smStatFilter === 'overdue') {
+        const diff = getTaskDaysDiff(t.end);
+        if (diff === null || diff >= 0) return false;
+      } else if (smStatFilter === 'near') {
+        const diff = getTaskDaysDiff(t.end);
+        if (diff === null || diff < 0 || diff > 3) return false;
+      }
+      if (searchVal) {
+        const matchName = t.name && t.name.toLowerCase().includes(searchVal);
+        const matchDesc = t.desc && t.desc.toLowerCase().includes(searchVal);
+        const matchLk = t.lkNumber && t.lkNumber.toLowerCase().includes(searchVal);
+        const matchPic = t.pic && t.pic.name && t.pic.name.toLowerCase().includes(searchVal);
+        if (!matchName && !matchDesc && !matchLk && !matchPic) return false;
+      }
+      return true;
+    });
+  }
+
+  // Active tasks sorting:
+  // 1. Signifikan before Biasa
+  // 2. Overdue first (most overdue first)
+  // 3. Near deadline (closest deadline first)
+  // 4. Other deadlines ascending
+  const displayedActive = filterList(activeTasks).sort((a, b) => {
+    const aSig = normalizeTaskPriority(a.priority) === 'Signifikan';
+    const bSig = normalizeTaskPriority(b.priority) === 'Signifikan';
+    if (aSig && !bSig) return -1;
+    if (!aSig && bSig) return 1;
+
+    const diffA = getTaskDaysDiff(a.end);
+    const diffB = getTaskDaysDiff(b.end);
+
+    if (diffA !== null && diffB !== null) {
+      return diffA - diffB;
+    }
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
+
+  const displayedCompleted = filterList(completedTasks).sort((a, b) => {
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
+
+  // Render Active Tasks
+  const tbodyActive = document.getElementById("sm-table-body-active");
+  if (tbodyActive) {
+    if (displayedActive.length === 0) {
+      const emptyMsg = typeof translateStr === 'function' ? translateStr('sm_empty_active') : "Tidak ada pekerjaan prioritas aktif saat ini.";
+      tbodyActive.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px;">
+            <div style="font-size: 2rem; margin-bottom: 8px;">🎉</div>
+            ${emptyMsg}
+          </td>
+        </tr>
+      `;
+    } else {
+      tbodyActive.innerHTML = "";
+      displayedActive.forEach(task => {
+        tbodyActive.appendChild(createSmTableRow(task, false));
+      });
+    }
+  }
+
+  // Render Completed Tasks
+  const tbodyCompleted = document.getElementById("sm-table-body-completed");
+  if (tbodyCompleted) {
+    if (displayedCompleted.length === 0) {
+      const emptyMsg = typeof translateStr === 'function' ? translateStr('sm_empty_completed') : "Belum ada pekerjaan prioritas yang selesai.";
+      tbodyCompleted.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px;">
+            <div style="font-size: 2rem; margin-bottom: 8px;">📁</div>
+            ${emptyMsg}
+          </td>
+        </tr>
+      `;
+    } else {
+      tbodyCompleted.innerHTML = "";
+      displayedCompleted.forEach(task => {
+        tbodyCompleted.appendChild(createSmTableRow(task, true));
+      });
+    }
+  }
+
+  updateSmCriticalBadge();
+}
+
+function createSmTableRow(task, isCompleted) {
+  const tr = document.createElement("tr");
+  tr.style.cursor = "pointer";
+  tr.onclick = () => openTaskDetail(task.id);
+
+  const streamLower = (task.stream || "").toLowerCase();
+  const isTeam = task.jobType === 'Tim';
+  const teamChip = isTeam
+    ? `<span class="task-card-badge" style="background:rgba(99,102,241,0.2); color:#a5b4fc; border:1px solid rgba(99,102,241,0.4)">👥 Tim (${task.stream})</span>`
+    : `<span class="task-card-badge" style="background:var(--stream-${streamLower}-bg); color:var(--stream-${streamLower}); border:1px solid rgba(255,255,255,0.08);">${task.stream}</span>`;
+
+  const categoryChip = task.jobCategory
+    ? `<span class="task-card-badge" style="background:var(--border-color); color:var(--text-primary); border:1px solid rgba(255,255,255,0.1); padding: 2px 8px;">${task.jobCategory}</span>`
+    : '';
+
+  const normPrio = normalizeTaskPriority(task.priority);
+  const prioMetaHtml = normPrio === 'Signifikan'
+    ? `<span style="color:#ef4444; font-weight:700;">🔥 Prioritas: Signifikan</span>`
+    : `<span style="color:#f59e0b; font-weight:600;">⚡ Prioritas: Biasa</span>`;
+
+  const picName = (task.pic && task.pic.name) ? task.pic.name : "Unassigned";
+  const picInitials = picName.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+  const picRole = (task.pic && task.pic.position) ? task.pic.position : (task.stream || "Team");
+
+  const dateStart = formatDateString(task.start);
+  const dateEnd = formatDateString(task.end);
+
+  const statusClass = "status-" + (task.status || "Perencanaan").toLowerCase().replace(" ", "-");
+
+  tr.innerHTML = `
+    <td>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
+        <div style="font-weight: 700; font-size: 1.06rem; color: var(--text-primary);">
+          ${escapeHTML(task.name)}
+        </div>
+        ${teamChip}
+        ${categoryChip}
+      </div>
+      <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.4; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+        ${escapeHTML(task.desc || "")}
+      </div>
+      <div style="font-size: 0.875rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <span>📍 ${escapeHTML(task.location || task.stream || '-')}</span>
+        ${task.lkNumber ? `<span>•</span><span>📄 LK: ${escapeHTML(task.lkNumber)}</span>` : ''}
+        <span>•</span>
+        ${prioMetaHtml}
+      </div>
+    </td>
+    <td>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="task-pic-avatar" style="width: 30px; height: 30px; font-size: 0.81rem;">${picInitials}</div>
+        <div>
+          <div style="font-size: 0.97rem; font-weight: 600;">${escapeHTML(picName)}</div>
+          <div style="font-size: 0.875rem; color: var(--text-muted);">${escapeHTML(picRole)}</div>
+        </div>
+      </div>
+    </td>
+    <td>
+      <div style="font-size: 0.97rem; font-weight: 500; color: var(--text-primary);">
+        ${dateStart} - ${dateEnd}
+      </div>
+      <div style="font-size: 0.875rem; color: var(--text-muted); margin-top: 2px;">
+        Target: ${formatDateString(task.end)}
+      </div>
+    </td>
+    <td>
+      <div style="display: flex; flex-direction: column; gap: 4px; max-width: 140px;">
+        <span class="task-card-badge ${statusClass}" style="width: fit-content; margin-bottom: 2px;">${translateTaskStatus(task.status)}</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="task-card-progress-bar" style="margin-bottom: 0; height: 5px; width: 80px;">
+            <div class="task-card-progress-fill" style="width: ${task.progress || 0}%; background: var(--stream-${streamLower});"></div>
+          </div>
+          <span style="font-size: 0.97rem; color: var(--text-secondary); font-weight: 600;">${task.progress || 0}%</span>
+        </div>
+      </div>
+    </td>
+  `;
+
+  return tr;
+}
+
+function createSmTaskCard(task, isCompleted) {
+  return createSmTableRow(task, isCompleted);
+}
 

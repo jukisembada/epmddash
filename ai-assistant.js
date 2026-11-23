@@ -521,7 +521,7 @@ const AI_ASSISTANT = (() => {
     const tasks = (typeof db !== 'undefined') ? db.tasks : [];
     const users = (typeof db !== 'undefined') ? db.users : [];
     const currentUser = (typeof db !== 'undefined') ? db.currentUser : null;
-    const streams = ['Nikel', 'Emas', 'Bauksit', 'Geoteknik'];
+    const streams = ['Nikel', 'Emas', 'Bauksit', 'Geoteknik', 'GGD'];
     const counts = {}; const statusCounts = { Perencanaan: 0, Berjalan: 0, Review: 0, Selesai: 0, Tertunda: 0 };
     const priorityCounts = { Tinggi: 0, Kritis: 0, Normal: 0, Rendah: 0 };
     streams.forEach(s => { counts[s] = 0; });
@@ -530,7 +530,7 @@ const AI_ASSISTANT = (() => {
       if (statusCounts[t.status] !== undefined) statusCounts[t.status]++;
       if (priorityCounts[t.priority] !== undefined) priorityCounts[t.priority]++;
     });
-    let taskDetails = tasks.map(t => ({ nama: t.name, stream: t.stream, status: t.status, prioritas: t.priority || 'Normal', pic: t.pic?.name || '-', progress: t.progress + '%', mulai: t.start, target_selesai: t.end }));
+    let taskDetails = tasks.map(t => ({ nama: t.name, stream: t.stream, status: t.status, prioritas: t.priority || 'Normal', lokasi: t.location || '-', nomor_lk: t.lkNumber || '-', pic: t.pic?.name || '-', progress: t.progress + '%', mulai: t.start, target_selesai: t.end }));
     let userSummary = users.map(u => ({ nama: u.name, email: u.email, jabatan: u.position, stream: u.stream, role: u.role || 'user' }));
     return `=== KONTEKS DASHBOARD ANTAM MRD-MRE ===\nTanggal: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}\nUser: ${currentUser ? currentUser.name : '-'}\nTotal Pekerjaan: ${tasks.length}\nPer Stream: ${streams.map(s => s + ': ' + counts[s]).join(', ')}\nPer Status: ${Object.entries(statusCounts).map(([k, v]) => k + ': ' + v).join(', ')}\nPer Prioritas: ${Object.entries(priorityCounts).map(([k, v]) => k + ': ' + v).join(', ')}\nTotal Pengguna: ${users.length}\nDETAIL PEKERJAAN:\n${JSON.stringify(taskDetails, null, 2)}\nDAFTAR PENGGUNA:\n${JSON.stringify(userSummary, null, 2)}\n=== AKHIR KONTEKS ===`;
   }
@@ -655,4 +655,5 @@ const AI_ASSISTANT = (() => {
   return { init, togglePanel, toggleVoice, toggleTTS, sendMessage, sendSuggestion, handleImageUpload, removeImage, clearChat };
 })();
 
-document.addEventListener('DOMContentLoaded', () => { AI_ASSISTANT.init(); });
+// DARO AI Assistant dinonaktifkan
+// document.addEventListener('DOMContentLoaded', () => { AI_ASSISTANT.init(); });
