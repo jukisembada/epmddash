@@ -70,6 +70,14 @@
 
         <!-- Right panel -->
         <div class="auth-right">
+          <!-- Top quick tool above Masuk tab -->
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
+            <button type="button" onclick="showForgotPasswordModal()"
+              style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 215, 0, 0.1); color: var(--color-antam); border: 1px solid rgba(255, 215, 0, 0.3); padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+              <span>🔑</span>
+              <span data-i18n="btn_change_pass_tool">Ganti / Lupa Password</span>
+            </button>
+          </div>
           <!-- Tab switcher -->
           <div class="auth-tabs">
             <button class="auth-tab active" id="tab-login" onclick="switchTab('login')"
@@ -97,10 +105,12 @@
                   data-i18n-ph="ph_pass_login" required />
                 <button type="button" class="toggle-pass" onclick="togglePass('login-password', this)">👁</button>
               </div>
-              <div style="text-align: right; margin-top: 8px;">
-                <a href="#" onclick="event.preventDefault(); showForgotPasswordModal();"
-                  style="font-size: 0.85rem; color: var(--primary-color); text-decoration: none; font-weight: 500;"
-                  data-i18n="auth_forgot_pass">Lupa Password?</a>
+              <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                <button type="button" onclick="showForgotPasswordModal()"
+                  style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.04); color: var(--color-antam); border: 1px solid rgba(255, 215, 0, 0.25); padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+                  <span>🔑</span>
+                  <span data-i18n="auth_forgot_pass">Ganti / Lupa Password?</span>
+                </button>
               </div>
             </div>
             <div id="login-error" class="form-error hidden"></div>
@@ -246,6 +256,8 @@
           onclick="showUserManagement(this)">
           <span class="nav-icon">🔐</span>
           <span class="nav-label" data-i18n="menu_manage_user">Kelola User</span>
+          <span class="nav-count hidden" id="nav-pass-req-badge"
+            style="background:#ef4444; color:#fff; font-weight:700;">0</span>
         </a>
         <a href="#" class="nav-item nav-item-superadmin hidden" id="nav-audit-log"
           onclick="showSection('audit-log', this)">
@@ -1290,24 +1302,43 @@
     </div>
   </div>
 
-  <!-- ============ FORGOT PASSWORD MODAL ============ -->
+  <!-- ============ FORGOT / CHANGE PASSWORD MODAL (OPSI 1) ============ -->
   <div id="forgot-password-modal" class="modal-overlay hidden" onclick="closeForgotPasswordModalOutside(event)">
-    <div class="modal-box" style="max-width: 420px; padding: 30px;">
+    <div class="modal-box" style="max-width: 440px; padding: 30px;">
       <button class="modal-close" onclick="closeForgotPasswordModal()">✕</button>
 
-      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);"
-        data-i18n="title_forgot_pass">Lupa Password</h2>
+      <h2 style="margin:0 0 10px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);"
+        data-i18n="title_forgot_pass">🔑 Ganti / Reset Password</h2>
 
-      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;"
-        data-i18n="desc_forgot_pass">Masukkan email korporat Anda. Kami akan mengirimkan password Anda ke email
-        tersebut.</p>
+      <p style="margin-bottom: 20px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;"
+        data-i18n="desc_forgot_pass">Masukkan email korporat dan password baru yang Anda inginkan. Password baru akan langsung aktif setelah disetujui (Approve) oleh Superadmin.</p>
 
       <form id="forgot-password-form" onsubmit="handleForgotPassword(event)">
-        <div class="form-group" style="margin-bottom: 20px;">
+        <div class="form-group" style="margin-bottom: 14px;">
           <label class="form-label" data-i18n="lbl_email">Email Korporat</label>
           <div class="input-wrap">
             <span class="input-icon">✉</span>
             <input type="email" id="forgot-email" class="form-input" placeholder="nama@antam.com" required />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" data-i18n="lbl_new_password">Password Baru</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="forgot-new-password" class="form-input" placeholder="Minimal 6 karakter"
+              minlength="6" required />
+            <button type="button" class="toggle-pass" onclick="togglePass('forgot-new-password', this)">👁</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label class="form-label" data-i18n="lbl_confirm_new_password">Konfirmasi Password Baru</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="forgot-confirm-password" class="form-input" placeholder="Ulangi password baru"
+              minlength="6" required />
+            <button type="button" class="toggle-pass" onclick="togglePass('forgot-confirm-password', this)">👁</button>
           </div>
         </div>
 
@@ -1317,7 +1348,7 @@
         </div>
 
         <button type="submit" class="btn-primary" id="btn-forgot-submit" style="width: 100%;">
-          <span data-i18n="btn_send_pass">Kirim Password</span>
+          <span data-i18n="btn_send_pass">Ajukan Ganti Password</span>
           <div class="btn-shine"></div>
         </button>
       </form>
@@ -1326,13 +1357,11 @@
 
   <!-- ============ PASSWORD REQUESTS MODAL (SUPERADMIN) ============ -->
   <div id="password-requests-modal" class="modal-overlay hidden" onclick="closePasswordRequestsModalOutside(event)">
-    <div class="modal-box" style="max-width: 750px; padding: 30px;">
+    <div class="modal-box" style="max-width: 780px; padding: 30px;">
       <button class="modal-close" onclick="closePasswordRequestsModal()">✕</button>
 
-      <h2 style="margin:0 0 15px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">🔑 Permintaan Lupa
-        Password</h2>
-      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">Daftar user
-        yang meminta pemulihan password. Klik tombol "Kirim via Outlook" untuk mengirimkan email secara manual.</p>
+      <h2 style="margin:0 0 10px 0;font-size:1.25rem;font-weight:700;color:var(--text-primary);">🔑 Permintaan Ganti / Reset Password</h2>
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">Daftar user yang mengajukan penggantian password baru. Klik tombol <strong>"✅ Setujui"</strong> untuk langsung mengaktifkan password baru user tersebut.</p>
 
       <div style="max-height: 400px; overflow-y: auto;">
         <table class="data-table" style="width: 100%;">
@@ -1340,7 +1369,8 @@
             <tr>
               <th style="text-align:left;">Nama & Email</th>
               <th style="text-align:left;">Posisi / Stream</th>
-              <th style="text-align:center;">Aksi</th>
+              <th style="text-align:left;">Waktu Pengajuan</th>
+              <th style="text-align:center;">Aksi Approval</th>
             </tr>
           </thead>
           <tbody id="password-requests-body">

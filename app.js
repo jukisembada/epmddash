@@ -465,10 +465,14 @@ function handleLogin(e) {
   }
 }
 
-// ---- Forgot Password Flow ----
+// ---- Forgot / Change Password Flow (Opsi 1: User Input New Password -> Superadmin 1-Click Approve) ----
 function showForgotPasswordModal() {
   document.getElementById("forgot-password-modal").classList.remove("hidden");
   document.getElementById("forgot-email").value = "";
+  const newPassEl = document.getElementById("forgot-new-password");
+  const confirmPassEl = document.getElementById("forgot-confirm-password");
+  if (newPassEl) newPassEl.value = "";
+  if (confirmPassEl) confirmPassEl.value = "";
   document.getElementById("forgot-error").classList.add("hidden");
   document.getElementById("forgot-success").classList.add("hidden");
 }
@@ -485,7 +489,9 @@ function closeForgotPasswordModalOutside(e) {
 
 async function handleForgotPassword(e) {
   e.preventDefault();
-  const email = document.getElementById("forgot-email").value.trim();
+  const email = document.getElementById("forgot-email").value.trim().toLowerCase();
+  const newPassword = document.getElementById("forgot-new-password") ? document.getElementById("forgot-new-password").value : "";
+  const confirmPassword = document.getElementById("forgot-confirm-password") ? document.getElementById("forgot-confirm-password").value : "";
   const errorDiv = document.getElementById("forgot-error");
   const successDiv = document.getElementById("forgot-success");
   const submitBtn = document.getElementById("btn-forgot-submit");
@@ -499,9 +505,30 @@ async function handleForgotPassword(e) {
     return;
   }
 
-  if (!SERVER_MODE) {
-    errorDiv.textContent = "Fitur ini memerlukan koneksi server.";
+  if (!newPassword || newPassword.length < 6) {
+    errorDiv.textContent = "Password baru minimal 6 karakter.";
     errorDiv.classList.remove("hidden");
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    errorDiv.textContent = "Konfirmasi password baru tidak cocok.";
+    errorDiv.classList.remove("hidden");
+    return;
+  }
+
+  if (!SERVER_MODE) {
+    // Fallback mode lokal tanpa server
+    const uIdx = db.users.findIndex(u => u.email.toLowerCase() === email);
+    if (uIdx === -1) {
+      errorDiv.textContent = "Email tidak terdaftar dalam sistem.";
+      errorDiv.classList.remove("hidden");
+      return;
+    }
+    db.users[uIdx].password = newPassword;
+    saveToStorage("users", db.users);
+    successDiv.textContent = "Password berhasil diperbarui! Silakan login dengan password baru Anda.";
+    successDiv.classList.remove("hidden");
     return;
   }
 
@@ -513,15 +540,17 @@ async function handleForgotPassword(e) {
     const r = await fetch('/api/forgot-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
+      body: JSON.stringify({ email, newPassword })
     });
 
     const res = await r.json();
 
     if (r.ok && res.success) {
-      successDiv.textContent = res.message || "Password telah dikirim.";
+      successDiv.textContent = res.message || "Permintaan ganti password berhasil dikirim ke Superadmin.";
       successDiv.classList.remove("hidden");
       document.getElementById("forgot-email").value = "";
+      if (document.getElementById("forgot-new-password")) document.getElementById("forgot-new-password").value = "";
+      if (document.getElementById("forgot-confirm-password")) document.getElementById("forgot-confirm-password").value = "";
     } else {
       errorDiv.textContent = res.error || "Gagal memproses.";
       errorDiv.classList.remove("hidden");
@@ -535,7 +564,7 @@ async function handleForgotPassword(e) {
   }
 }
 
-// ---- Password Requests (Superadmin) ----
+// ---- Password Requests (Superadmin 1-Click Approval) ----
 function openPasswordRequestsModal() {
   document.getElementById("password-requests-modal").classList.remove("hidden");
   loadPasswordRequests();
@@ -555,6 +584,7 @@ async function loadPasswordRequests() {
   if (!SERVER_MODE) return;
   const tbody = document.getElementById("password-requests-body");
   const badge = document.getElementById("pass-req-badge");
+  const navBadge = document.getElementById("nav-pass-req-badge");
 
   try {
     const r = await fetch('/api/password-requests');
@@ -569,32 +599,49 @@ async function loadPasswordRequests() {
         badge.classList.add("hidden");
       }
     }
+    if (navBadge) {
+      if (reqs.length > 0) {
+        navBadge.textContent = reqs.length;
+        navBadge.classList.remove("hidden");
+      } else {
+        navBadge.classList.add("hidden");
+      }
+    }
 
     if (!tbody) return;
 
     if (reqs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permintaan.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permintaan ganti password saat ini.</td></tr>';
       return;
     }
 
     tbody.innerHTML = '';
     reqs.forEach(req => {
       const tr = document.createElement('tr');
-      const subject = encodeURIComponent("Pemulihan Password - EPMD Dashboard");
-      const bodyText = encodeURIComponent(`Halo ${req.name},\n\nBerikut adalah password akun Anda: ${req.password}\n\nSilakan login menggunakan password tersebut.\n\nSalam,\nAdmin EPMD Dashboard ANTAM`);
-      const mailtoLink = `mailto:${req.email}?subject=${subject}&body=${bodyText}`;
+      const reqTime = req.requestedAt ? formatDateString(req.requestedAt) : '-';
 
       tr.innerHTML = `
         <td>
-          <div style="font-weight:600;font-size:0.9rem;">${escapeHTML(req.name)}</div>
-          <div style="font-size:0.77rem;color:var(--text-muted);">${escapeHTML(req.email)}</div>
+          <div style="font-weight:600;font-size:0.95rem;">${escapeHTML(req.name)}</div>
+          <div style="font-size:0.82rem;color:var(--text-muted);">${escapeHTML(req.email)}</div>
         </td>
         <td>
-          <div style="font-size:0.85rem;">${escapeHTML(req.position)}</div>
-          <span class="user-stream-tag ${req.stream.toLowerCase()}-tag">${req.stream}</span>
+          <div style="font-size:0.88rem;margin-bottom:3px;">${escapeHTML(req.position)}</div>
+          <span class="user-stream-tag ${(req.stream || 'nikel').toLowerCase()}-tag">${escapeHTML(req.stream || '-')}</span>
+        </td>
+        <td>
+          <div style="font-size:0.85rem;color:var(--text-secondary);">${reqTime}</div>
+          <div style="font-size:0.75rem;color:#34d399;margin-top:2px;">🔒 Password baru siap diaktifkan</div>
         </td>
         <td style="text-align:center;">
-          <a href="${mailtoLink}" target="_blank" class="btn-primary sm" onclick="markPasswordRequestDone('${req.id}')" style="display:inline-block; text-decoration:none;">📧 Kirim via Outlook</a>
+          <div style="display:inline-flex;gap:8px;align-items:center;">
+            <button type="button" class="btn-primary sm" onclick="approvePasswordRequest('${req.id}', '${escapeHTML(req.name)}')" style="background:#10b981;border-color:#10b981;color:#fff;">
+              ✅ Setujui
+            </button>
+            <button type="button" class="btn-table-delete" onclick="rejectPasswordRequest('${req.id}')">
+              ✕ Tolak
+            </button>
+          </div>
         </td>
       `;
       tbody.appendChild(tr);
@@ -604,11 +651,41 @@ async function loadPasswordRequests() {
   }
 }
 
-async function markPasswordRequestDone(id) {
+async function approvePasswordRequest(id, userName) {
+  if (!SERVER_MODE) return;
+  try {
+    const r = await fetch('/api/password-requests/' + id + '/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const res = await r.json();
+    if (r.ok && res.success) {
+      if (res.user) {
+        const idx = db.users.findIndex(u => u.email.toLowerCase() === res.user.email.toLowerCase());
+        if (idx !== -1) {
+          db.users[idx] = res.user;
+          localStorage.setItem('antam_users', JSON.stringify(db.users));
+        }
+      }
+      logAction("APPROVE_PASSWORD_RESET", "Menyetujui penggantian password untuk: " + (userName || id));
+      showToast("Password baru untuk " + (userName || "user") + " berhasil disetujui & aktif!", "success");
+      loadPasswordRequests();
+      renderUserManagement();
+    } else {
+      showToast(res.error || "Gagal menyetujui permintaan.", "error");
+    }
+  } catch (e) {
+    console.error(e);
+    showToast("Terjadi kesalahan koneksi.", "error");
+  }
+}
+
+async function rejectPasswordRequest(id) {
   if (!SERVER_MODE) return;
   try {
     await fetch('/api/password-requests/' + id, { method: 'DELETE' });
-    setTimeout(loadPasswordRequests, 1000); // Reload after 1 sec
+    showToast("Permintaan ganti password ditolak.", "info");
+    loadPasswordRequests();
   } catch (e) {
     console.error(e);
   }
@@ -1057,6 +1134,11 @@ function renderDashboard() {
 
   // Update SM Critical badge in sidebar
   updateSmCriticalBadge();
+
+  // Update Superadmin password reset requests badge in sidebar
+  if (typeof isSuperAdmin === "function" && isSuperAdmin() && typeof loadPasswordRequests === "function") {
+    loadPasswordRequests();
+  }
 
   // Keep the open stream/status popup in sync with data changes
   if (activeLane) renderLaneModal();

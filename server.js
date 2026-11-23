@@ -185,10 +185,13 @@ app.post('/api/users/add', (req, res) => {
   res.json(ok ? { success: true, user: newUser } : { error: 'Gagal menyimpan' });
 });
 
-// POST /api/forgot-password — simpan permintaan pemulihan password untuk Superadmin
+// POST /api/forgot-password — simpan permintaan ganti/reset password baru untuk disetujui Superadmin (Opsi 1)
 app.post('/api/forgot-password', (req, res) => {
-  const { email } = req.body;
+  const { email, newPassword } = req.body;
   if (!email) return res.status(400).json({ error: 'Email diperlukan' });
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'Password baru minimal 6 karakter.' });
+  }
 
   let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
   const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -199,17 +202,23 @@ app.post('/api/forgot-password', (req, res) => {
   const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
   let requests = readJSON(REQUESTS_FILE, []);
 
-  // Cek apakah sudah ada permintaan pending dari email yang sama
-  const existing = requests.find(r => r.email.toLowerCase() === email.toLowerCase() && r.status === 'pending');
-  if (existing) {
-    return res.json({ success: true, message: 'Permintaan pemulihan password Anda sudah terkirim ke Superadmin. Mohon tunggu.' });
+  // Jika sudah ada permintaan pending dari email yang sama, perbarui password baru yang diajukan
+  const existingIdx = requests.findIndex(r => r.email.toLowerCase() === email.toLowerCase() && r.status === 'pending');
+  if (existingIdx !== -1) {
+    requests[existingIdx].newPassword = newPassword;
+    requests[existingIdx].requestedAt = new Date().toISOString();
+    writeJSON(REQUESTS_FILE, requests);
+    return res.json({
+      success: true,
+      message: 'Permintaan ganti password Anda telah diperbarui. Password baru akan langsung aktif setelah disetujui Superadmin.'
+    });
   }
 
   requests.push({
     id: Date.now().toString(),
     email: user.email,
     name: user.name,
-    password: user.password,
+    newPassword: newPassword,
     position: user.position,
     stream: user.stream,
     status: 'pending',
@@ -217,9 +226,12 @@ app.post('/api/forgot-password', (req, res) => {
   });
 
   writeJSON(REQUESTS_FILE, requests);
-  console.log(`[FORGOT] Permintaan pemulihan password dari: ${user.email}`);
+  console.log(`[FORGOT] Permintaan ganti password baru dari: ${user.email}`);
 
-  res.json({ success: true, message: 'Permintaan berhasil dikirim ke Superadmin. Password akan dikirimkan ke email Anda melalui Outlook.' });
+  res.json({
+    success: true,
+    message: 'Permintaan berhasil dikirim! Password baru Anda akan langsung aktif setelah disetujui (Approve) oleh Superadmin.'
+  });
 });
 
 // GET /api/password-requests — ambil daftar permintaan pemulihan password (untuk Superadmin)
@@ -229,7 +241,38 @@ app.get('/api/password-requests', (req, res) => {
   res.json(requests);
 });
 
-// DELETE /api/password-requests/:id — hapus/tandai permintaan sudah diproses
+// POST /api/password-requests/:id/approve — setujui permintaan ganti password & langsung update password user
+app.post('/api/password-requests/:id/approve', (req, res) => {
+  const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
+  let requests = readJSON(REQUESTS_FILE, []);
+  const reqItem = requests.find(r => r.id === req.params.id);
+  if (!reqItem) {
+    return res.status(404).json({ error: 'Permintaan tidak ditemukan.' });
+  }
+
+  let users = readJSON(USERS_FILE, [SUPERADMIN_SEED]);
+  const userIdx = users.findIndex(u => u.email.toLowerCase() === reqItem.email.toLowerCase());
+  if (userIdx === -1) {
+    return res.status(404).json({ error: 'User tidak ditemukan.' });
+  }
+
+  if (reqItem.newPassword) {
+    users[userIdx].password = reqItem.newPassword;
+  }
+  users = ensureSuperadmin(users);
+  const okUser = writeJSON(USERS_FILE, users);
+  if (!okUser) {
+    return res.status(500).json({ error: 'Gagal memperbarui password user.' });
+  }
+
+  requests = requests.filter(r => r.id !== req.params.id);
+  writeJSON(REQUESTS_FILE, requests);
+
+  console.log(`[FORGOT-APPROVED] Password baru disetujui untuk: ${users[userIdx].email}`);
+  res.json({ success: true, user: users[userIdx] });
+});
+
+// DELETE /api/password-requests/:id — tolak/hapus permintaan
 app.delete('/api/password-requests/:id', (req, res) => {
   const REQUESTS_FILE = path.join(DATA_DIR, 'password-requests.json');
   let requests = readJSON(REQUESTS_FILE, []);
