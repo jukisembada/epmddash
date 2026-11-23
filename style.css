@@ -2182,6 +2182,7 @@ body.sidebar-collapsed-body .main-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-right: 36px;
 }
 
 .detail-stream-badge {

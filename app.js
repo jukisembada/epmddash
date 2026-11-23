@@ -990,21 +990,22 @@ function renderDashboard() {
   const statHighEl = document.getElementById("stat-tinggi");
   if (statHighEl) statHighEl.textContent = db.tasks.filter(t => t.priority === 'Tinggi' && t.status !== 'Selesai').length;
 
-  // Render All Streams Task Detail Table at top of Dashboard
+  // Render All Streams Task Detail Table at top of Dashboard (active tasks only, exclude 'Selesai')
   const dashTableBody = document.getElementById("dashboard-all-tasks-body");
   if (dashTableBody) {
     dashTableBody.innerHTML = "";
     const dashStreamSelect = document.getElementById("dashboard-filter-stream");
     const dashStreamFilter = dashStreamSelect ? dashStreamSelect.value : "";
+    const activeDashTasks = sortedTasks.filter(t => (t.status || "").toLowerCase() !== "selesai");
     const filteredDashTasks = dashStreamFilter
-      ? sortedTasks.filter(t => isTaskInStream(t, dashStreamFilter))
-      : sortedTasks;
+      ? activeDashTasks.filter(t => isTaskInStream(t, dashStreamFilter))
+      : activeDashTasks;
 
     if (filteredDashTasks.length === 0) {
       dashTableBody.innerHTML = `
         <tr>
           <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">
-            ${dashStreamFilter ? 'Belum ada pekerjaan pada stream ' + escapeHTML(dashStreamFilter) + '.' : 'Belum ada pekerjaan terdaftar.'}
+            ${dashStreamFilter ? 'Belum ada pekerjaan aktif pada stream ' + escapeHTML(dashStreamFilter) + '.' : 'Belum ada pekerjaan aktif saat ini.'}
           </td>
         </tr>
       `;
@@ -1042,7 +1043,7 @@ function renderDashboard() {
           `<td>` +
           `<div style="display:flex;align-items:center;gap:8px;">` +
           `<div class="task-card-progress-bar" style="margin-bottom:0;width:64px;">` +
-          `<div class="task-card-progress-fill" style="width:${task.progress || 0}%"></div>` +
+          `<div class="task-card-progress-fill" style="width:${task.progress || 0}%;background:var(--stream-${(task.stream || 'nikel').toLowerCase()});"></div>` +
           `</div>` +
           `<span style="font-size:0.97rem;font-weight:600;">${task.progress || 0}%</span>` +
           `</div>` +
@@ -1799,6 +1800,39 @@ function openTaskDetail(id) {
     teamSectionHTML = '<div><h3 class="detail-section-title">👥 Anggota Tim</h3><div class="detail-team-list">' + memberRows + '</div></div>';
   }
 
+  // Build Comments Section
+  const canComment = canUserCommentOnTask(task, db.currentUser);
+  let commentsHTML = '';
+  if (task.comments && task.comments.length > 0) {
+    commentsHTML = task.comments.map(c => `
+      <div class="comment-item" style="margin-bottom:12px; padding:10px; background:var(--bg-card); border-radius:8px; border:1px solid var(--border-color);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:0.8rem;">
+          <strong style="color:var(--text-primary)">${escapeHTML(c.author)} <span style="opacity:0.6;font-weight:normal;font-size:0.75rem;">(${escapeHTML(c.stream)})</span></strong>
+          <span style="color:var(--text-muted)">${formatDateString(c.timestamp)}</span>
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-secondary)">${escapeHTML(c.text)}</div>
+      </div>
+    `).join('');
+  } else {
+    commentsHTML = `<p style="font-size:0.85rem; color:var(--text-muted); font-style:italic">Belum ada komentar.</p>`;
+  }
+
+  let commentInputHTML = canComment ? `
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <input type="text" id="new-comment-input" class="form-input" placeholder="Tulis komentar..." style="flex:1;" onkeydown="if(event.key === 'Enter') submitComment('${task.id}')" />
+      <button class="btn-primary sm" onclick="submitComment('${task.id}')">Kirim</button>
+    </div>
+  ` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">🔒 Anda hanya dapat berkomentar pada stream Anda sendiri atau pekerjaan tim yang melibatkan Anda.</p>`;
+
+  let actionButtonsHTML = '';
+  if (canEdit) {
+    actionButtonsHTML += '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>';
+  }
+  const canDeleteThisTask = isOwner || (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (db.currentUser && db.currentUser.stream === task.stream);
+  if (canDeleteThisTask) {
+    actionButtonsHTML += '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>';
+  }
+
   content.innerHTML =
     '<div class="detail-header">' +
     '<div class="detail-stream-wrap">' +
@@ -1836,49 +1870,14 @@ function openTaskDetail(id) {
     '<h3 class="detail-section-title">Milestones / Tahapan Kerja</h3>' +
     '<div class="detail-milestones-list">' + milestonesHTML + '</div>' +
     (canEdit ? '<p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">💡 Sebagai ' + (isOwner ? 'PIC' : 'Anggota Tim') + ', Anda dapat menandai/mencentang tahapan di atas langsung dari sini.</p>' : '') +
-    '</div>';
-
-  // Build Comments Section
-  const canComment = canUserCommentOnTask(task, db.currentUser);
-  let commentsHTML = '';
-  if (task.comments && task.comments.length > 0) {
-    commentsHTML = task.comments.map(c => `
-      <div class="comment-item" style="margin-bottom:12px; padding:10px; background:var(--bg-card); border-radius:8px; border:1px solid var(--border-color);">
-        <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:0.8rem;">
-          <strong style="color:var(--text-primary)">${escapeHTML(c.author)} <span style="opacity:0.6;font-weight:normal;font-size:0.75rem;">(${escapeHTML(c.stream)})</span></strong>
-          <span style="color:var(--text-muted)">${formatDateString(c.timestamp)}</span>
-        </div>
-        <div style="font-size:0.85rem; color:var(--text-secondary)">${escapeHTML(c.text)}</div>
-      </div>
-    `).join('');
-  } else {
-    commentsHTML = `<p style="font-size:0.85rem; color:var(--text-muted); font-style:italic">Belum ada komentar.</p>`;
-  }
-
-  let commentInputHTML = canComment ? `
-    <div style="margin-top:12px; display:flex; gap:8px;">
-      <input type="text" id="new-comment-input" class="form-input" placeholder="Tulis komentar..." style="flex:1;" onkeydown="if(event.key === 'Enter') submitComment('${task.id}')" />
-      <button class="btn-primary sm" onclick="submitComment('${task.id}')">Kirim</button>
-    </div>
-  ` : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">🔒 Anda hanya dapat berkomentar pada stream Anda sendiri atau pekerjaan tim yang melibatkan Anda.</p>`;
-
-  let actionButtonsHTML = '';
-  if (canEdit) {
-    actionButtonsHTML += '<button class="btn-primary sm" onclick="closeModal();editTask(\'' + task.id + '\')">✏️ Edit Pekerjaan</button>';
-  }
-  const canDeleteThisTask = isOwner || (typeof isSuperAdmin === 'function' && isSuperAdmin()) || (db.currentUser && db.currentUser.stream === task.stream);
-  if (canDeleteThisTask) {
-    actionButtonsHTML += '<button class="btn-danger" style="padding:8px 16px;font-size:0.85rem;" onclick="closeModal();askDeleteTask(\'' + task.id + '\')">🗑️ Hapus</button>';
-  }
-
-  content.innerHTML +=
-    '<div style="margin-top:20px; border-top:1px dashed var(--border-color); padding-top:15px;">' +
+    '</div>' +
+    '<div style="border-top:1px dashed var(--border-color); padding-top:18px;">' +
     '<h3 class="detail-section-title">💬 Komentar / Diskusi</h3>' +
     '<div class="detail-comments-list" style="max-height:250px; overflow-y:auto; padding-right:4px;">' + commentsHTML + '</div>' +
     commentInputHTML +
     '</div>' +
     (actionButtonsHTML ?
-      '<div style="display:flex;gap:12px;margin-top:15px;border-top:1px solid var(--border-color);padding-top:15px;">' +
+      '<div style="display:flex;gap:12px;align-items:center;border-top:1px solid var(--border-color);padding-top:18px;">' +
       actionButtonsHTML +
       '</div>' : '') +
     '</div>';
