@@ -82,8 +82,9 @@ sql.push('');
 sql.push('SET NAMES utf8mb4;');
 sql.push('SET FOREIGN_KEY_CHECKS = 0;');
 sql.push('');
-sql.push('CREATE DATABASE IF NOT EXISTS `epmd_dashboard` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
-sql.push('USE `epmd_dashboard`;');
+sql.push('-- Catatan: Pilih database Anda di phpMyAdmin (misal di Niagahoster/cPanel) terlebih dahulu, lalu klik Import.');
+sql.push('-- CREATE DATABASE IF NOT EXISTS `epmd_dashboard` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
+sql.push('-- USE `epmd_dashboard`;');
 sql.push('');
 
 // 1. TABEL USERS

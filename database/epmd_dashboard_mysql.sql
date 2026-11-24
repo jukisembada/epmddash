@@ -9,8 +9,9 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS `epmd_dashboard` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `epmd_dashboard`;
+-- Catatan: Di Niagahoster / cPanel phpMyAdmin, pilih database Anda terlebih dahulu di panel kiri lalu klik Import.
+-- CREATE DATABASE IF NOT EXISTS `epmd_dashboard` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- USE `epmd_dashboard`;
 
 -- --------------------------------------------------------------------------
 -- 1. Tabel: users

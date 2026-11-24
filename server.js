@@ -152,10 +152,14 @@ async function initMySQL() {
         queueLimit: 0
       });
     } else {
-      // Buat database terlebih dahulu jika di MySQL lokal belum ada
-      const tempConn = await mysql.createConnection({ host, port, user, password });
-      await tempConn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
-      await tempConn.end();
+      // Coba buat database jika di MySQL lokal (abaikan jika di shared hosting seperti Niagahoster yang sudah punya DB sendiri)
+      try {
+        const tempConn = await mysql.createConnection({ host, port, user, password });
+        await tempConn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+        await tempConn.end();
+      } catch (_) {
+        // Shared hosting (Niagahoster/cPanel) tidak mengizinkan CREATE DATABASE via koneksi remote; langsung gunakan database yang sudah ada
+      }
 
       dbPool = mysql.createPool({
         host,
