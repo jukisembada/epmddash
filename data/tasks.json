@@ -1,1 +1,726 @@
-[]
+[
+  {
+    "id": "task-1781153385729",
+    "name": "Studi Kelayakan Tambang Mempawah",
+    "desc": "Membuat rencana penambangan hingga tahun 2032 dan membuat laporan studi kelayakan",
+    "stream": "Bauksit",
+    "status": "Review",
+    "location": "",
+    "priority": "Biasa",
+    "start": "2026-06-17",
+    "end": "2026-06-19",
+    "progress": 96,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "juki.sembada@antam.com",
+        "name": "Juki Sembada",
+        "position": "Mine Strategic Senior Engineer 2",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Mutiara Andini",
+      "email": "v.mutiara.andini@antam.com",
+      "position": "Mine Plan"
+    },
+    "milestones": [],
+    "createdAt": "2026-06-11T04:49:45.729Z"
+  },
+  {
+    "id": "task-1781774367439",
+    "name": "Rekonsiliasi Periode S2 2025 Tayan",
+    "desc": "Mengolah data rekon S2 2025 Tayan dan menyusun dokumennya",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-05-04",
+    "end": "2026-06-30",
+    "progress": 100,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "v.mutiara.andini@antam.com",
+        "name": "Mutiara Andini",
+        "position": "Mine Plan",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "bayu.arrasyid@antam.com",
+        "name": "Bayu Ajie",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "arif.hindarto@antam.com",
+        "name": "Arif Hindarto",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Mengolah data rekon s2 2025",
+        "checked": true
+      },
+      {
+        "text": "Pembahasan Hasil Rekon s2 2025 dengan Tayan",
+        "checked": true
+      },
+      {
+        "text": "Penyusunan Dokumen Rekon S2 2025",
+        "checked": true
+      },
+      {
+        "text": "Mengirim draft dokumen rekon S2 2025 Tayan",
+        "checked": true
+      },
+      {
+        "text": "Saran dan Masukan terhadap Draft Dokumen dari Tayan",
+        "checked": true
+      },
+      {
+        "text": "Approval dokumen rekon S2 2025",
+        "checked": true
+      },
+      {
+        "text": "Arsip dokumen",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-06-18T09:19:27.439Z",
+    "jobCategory": "KPI"
+  },
+  {
+    "id": "task-1781774488348",
+    "name": "Update BAB 7 Revisi FS Tayan",
+    "desc": "Penambahan Tabel rencana blending produk WBx",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-06-17",
+    "end": "2026-06-18",
+    "progress": 100,
+    "jobType": "Individu",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-06-18T09:21:28.348Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1781774832655",
+    "name": "Penambahan Kapasitas Rencana Kolam Sediment Pond Tayan Bukit 30",
+    "desc": "Membuat boundary kolam sediment pond revisi FS Tayan WP Bukit 30. Estimasi lumpur dari 2025-2030 sebesar 9.010.000 ton. Rencana saat ini hanya menampung sekitar 3,5 juta ton lumpur (masih kurang 5,5 juta ton).",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-06-17",
+    "end": "2026-06-19",
+    "progress": 100,
+    "jobType": "Individu",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-06-18T09:27:12.655Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1781774889949",
+    "name": "Finmod Tayan - LTMP 2026",
+    "desc": "Update finmod Tayan untuk LTMP 2026",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-06-18",
+    "end": "2026-07-10",
+    "progress": 100,
+    "jobType": "Individu",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-06-18T09:28:09.949Z",
+    "jobCategory": "KPI"
+  },
+  {
+    "id": "task-1781774941596",
+    "name": "Finmod MCU - LTMP 2026",
+    "desc": "Update finmod MCU untuk LTMP 2026",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "PT MCU",
+    "priority": "Signifikan",
+    "start": "2026-06-18",
+    "end": "2026-06-30",
+    "progress": 100,
+    "jobType": "Individu",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-06-18T09:29:01.596Z",
+    "jobCategory": "KPI"
+  },
+  {
+    "id": "task-1781775037191",
+    "name": "Update Technical Report Kapuas Selatan - LTMP 2026",
+    "desc": "Update dokumen TR Kapuas Selatan - LTMP 2026 (sub bab estimasi cadangan)",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan dan MCU",
+    "priority": "Signifikan",
+    "start": "2026-06-29",
+    "end": "2026-07-31",
+    "progress": 100,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "arif.hindarto@antam.com",
+        "name": "Arif Hindarto",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "bayu.arrasyid@antam.com",
+        "name": "Bayu Ajie",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "BAB PHE",
+        "checked": true
+      },
+      {
+        "text": "BAB ESM",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Kajian Teknis Geoteknik",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Kajian Teknis Hidrologi-Hidrogeologi",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Validasi Blok Model Sumberdaya",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Optimasi Blok Model Sumberdaya",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Desain Penambangan",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Perencanaan LOM",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Rencana Pengolahan",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Kelayakan Ekonomi",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Tinjauan Faktor Pengubah",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Kriteria Klasifikasi",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Estimasi Cadangan",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM - Pernyataan CP",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-06-18T09:30:37.191Z",
+    "jobCategory": "KPI"
+  },
+  {
+    "id": "task-1781863088720",
+    "name": "Menghitung Luas Area Prioritas (AP) yg Tumpang Tindih dengan HGU Perkebunan",
+    "desc": "Menghitung luasan AP di IUP Landak, BEI, BEST, DEK dan GK yang tumpang tindih dengan SHGU Malindo dan Maiska.",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "IUP Bauksit Kapuas Utara",
+    "priority": "Biasa",
+    "start": "2026-06-22",
+    "end": "2026-07-10",
+    "progress": 100,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "v.mutiara.andini@antam.com",
+        "name": "Mutiara Andini",
+        "position": "Mine Plan",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "bayu.arrasyid@antam.com",
+        "name": "Bayu Ajie",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "arif.hindarto@antam.com",
+        "name": "Arif Hindarto",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "IUP Landak",
+        "checked": true
+      },
+      {
+        "text": "IUP BEI",
+        "checked": true
+      },
+      {
+        "text": "IUP BEST",
+        "checked": true
+      },
+      {
+        "text": "IUP DEK",
+        "checked": true
+      },
+      {
+        "text": "IUP GK",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-06-19T09:58:08.720Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1782871727992",
+    "name": "Revisi Laporan ESDC FS Tayan",
+    "desc": "Revisi Laporan ESDC sebgaai lampiran FS Tayan BAB 4",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-07-01",
+    "end": "2026-07-03",
+    "progress": 100,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "arif.hindarto@antam.com",
+        "name": "Arif Hindarto",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "BAB ESM",
+        "checked": true
+      },
+      {
+        "text": "BAB ECM",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-07-01T02:08:47.992Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1782957003783",
+    "name": "Update Kapasitas Kolam SP FS Tayan dan PETA",
+    "desc": "Update kapasitas kolam SP FS Tayan BAB 7 dan PETA",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-07-02",
+    "end": "2026-07-06",
+    "progress": 100,
+    "jobType": "Individu",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Update Kapasitas Kolam",
+        "checked": true
+      },
+      {
+        "text": "Update BAB 7 Dokumen FS",
+        "checked": true
+      },
+      {
+        "text": "Peta Development SP",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-07-02T01:50:03.783Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1783331961423",
+    "name": "Update Aplikasi Dashboard MRD MRE",
+    "desc": "1. Tambahkan bahasa Inggris switch indonesia\n2. Tambahkan kartu KPI dan Non KPI\n3. Tambahkan Fitur Pendaftaran untuk management\n4. Tambahkan fitur comment untuk stream management\n5. Tema gelap dan terang\n6. Tambahkan fitur audit log untuk melacak riwayat perubahan data (who, when, & what) secara real-time",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "PSS AInnovation",
+    "priority": "Signifikan",
+    "start": "2026-07-07",
+    "end": "2026-07-08",
+    "progress": 100,
+    "jobType": "Tim",
+    "teamMembers": [
+      {
+        "email": "minedataanalyst.engineer2@antam.com",
+        "name": "Angel Nathasya Emerald",
+        "position": "Junior Resource Geologist",
+        "stream": "Nikel"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "1. Tambahkan bahasa Inggris switch indonesia",
+        "checked": true
+      },
+      {
+        "text": "2. Tambahkan kartu KPI dan Non KPI",
+        "checked": true
+      },
+      {
+        "text": "3. Tambahkan Fitur Pendaftaran untuk management",
+        "checked": true
+      },
+      {
+        "text": "4. Tambahkan fitur comment untuk stream management",
+        "checked": true
+      },
+      {
+        "text": "5. Tema gelap dan terang",
+        "checked": true
+      },
+      {
+        "text": "6. Tambahkan fitur audit log untuk melacak riwayat perubahan data (who, when, & what) secara real-time",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-07-06T09:59:21.423Z",
+    "jobCategory": "Non-KPI"
+  },
+  {
+    "id": "task-1783669155831",
+    "name": "Update Materi Triwulan 2 Tahun 2026",
+    "desc": "Update materi presentasi untuk Triwulan 2 Tahun 2026",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Triwulan Geomin",
+    "priority": "Signifikan",
+    "start": "2026-07-09",
+    "end": "2026-07-13",
+    "progress": 100,
+    "jobType": "Tim",
+    "jobCategory": "Non-KPI",
+    "teamMembers": [
+      {
+        "email": "v.mutiara.andini@antam.com",
+        "name": "Mutiara Andini",
+        "position": "Mine Plan",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "bayu.arrasyid@antam.com",
+        "name": "Bayu Ajie",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      },
+      {
+        "email": "arif.hindarto@antam.com",
+        "name": "Arif Hindarto",
+        "position": "Engineer",
+        "stream": "Bauksit"
+      }
+    ],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Update Pekerjaan Sampai dengan TW 2",
+        "checked": true
+      },
+      {
+        "text": "Mencantumkan Evidence SMK",
+        "checked": true
+      },
+      {
+        "text": "Menghitung Perolehan Sumberdaya dari hasil Eksplorasi",
+        "checked": true
+      },
+      {
+        "text": "Update Rencana Kerja TW3 dan TW4",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-07-10T07:39:15.831Z"
+  },
+  {
+    "id": "task-1784344416749",
+    "name": "Menghitung luasan lahan expand LTMP 2026 Tayan",
+    "desc": "Permintaan data dari tim lahan UBPB Kalbar",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-07-20",
+    "end": "2026-07-20",
+    "progress": 100,
+    "jobType": "Individu",
+    "jobCategory": "Non-KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-18T03:13:36.749Z"
+  },
+  {
+    "id": "task-1784519247166",
+    "name": "Pembuatan block model Klasifikasi Massa Batuan",
+    "desc": "1. EDA database RMR, RQD dan Q System\n2. Pembuatan klasifikasi massa batuan menggunakan XGBoosting Gudang Handak\n3. Pembuatan klasifikasi massa batuan menggunakan XGBoosting Ciguha",
+    "stream": "Geoteknik",
+    "status": "Perencanaan",
+    "location": "Pongkor",
+    "priority": "Biasa",
+    "start": "2026-06-10",
+    "end": "2026-10-01",
+    "progress": 0,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Pherto",
+      "email": "pherto.rimos@antam.com",
+      "position": "Geoteknik"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-20T03:47:27.166Z"
+  },
+  {
+    "id": "task-1784538573943",
+    "name": "Technical Report Emas FS",
+    "desc": "Menyusun Technical Report FS untuk FS 2026",
+    "stream": "Emas",
+    "status": "Berjalan",
+    "location": "Pongkor",
+    "priority": "Biasa",
+    "start": "2026-06-01",
+    "end": "2023-07-31",
+    "progress": 51,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Okta Christal Situmorang",
+      "email": "okta.situmorang@antam.com",
+      "position": "Mine Engineer"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-20T09:09:33.943Z"
+  },
+  {
+    "id": "task-1785118141474",
+    "name": "Konsinyering Penyusunan, Evaluasi dan Submit Revisi RKAB",
+    "desc": "Revisi RKAB UBPB Kalbar Tayan",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-07-27",
+    "end": "2026-07-31",
+    "progress": 100,
+    "jobType": "Individu",
+    "jobCategory": "Non-KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [],
+    "createdAt": "2026-07-27T02:09:01.474Z",
+    "lkNumber": ""
+  },
+  {
+    "id": "task-1785727735001",
+    "name": "Optimasi Block Model Tayan AB LTMP 2027",
+    "desc": "Optimasi Block Model Tayan AB untuk LTMP 2027",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan AB",
+    "priority": "Signifikan",
+    "start": "2026-08-03",
+    "end": "2026-08-12",
+    "progress": 100,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Update Topo Akhir Juni 2026",
+        "checked": true
+      },
+      {
+        "text": "Potong BM dengan topo Akhir Juni 2026",
+        "checked": true
+      },
+      {
+        "text": "Optimasi BM Tayan AB",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-08-03T03:28:55.001Z"
+  },
+  {
+    "id": "task-1788343821608",
+    "name": "Update Finmod LTMP 2026 Tayan",
+    "desc": "Update biaya eksplorasi dan man power",
+    "stream": "Bauksit",
+    "status": "Selesai",
+    "location": "Tayan",
+    "priority": "Signifikan",
+    "start": "2026-09-02",
+    "end": "2026-09-04",
+    "progress": 100,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Update biaya manpower",
+        "checked": true
+      },
+      {
+        "text": "Update biaya eksplorasi",
+        "checked": true
+      }
+    ],
+    "createdAt": "2026-09-02T10:10:21.608Z"
+  },
+  {
+    "id": "task-1795424454001",
+    "name": "Menyusun Dokumen Rekonsiliasi Tambang Tayan S1 2026",
+    "desc": "Menyusun Dokumen Rekonsiliasi Tambang Tayan S1 2026",
+    "stream": "Bauksit",
+    "status": "Berjalan",
+    "location": "Tayan",
+    "lkNumber": "-",
+    "priority": "Signifikan",
+    "start": "2026-11-23",
+    "end": "2026-12-18",
+    "progress": 0,
+    "jobType": "Individu",
+    "jobCategory": "KPI",
+    "teamMembers": [],
+    "pic": {
+      "name": "Juki Sembada",
+      "email": "juki.sembada@antam.com",
+      "position": "Mine Strategic Senior Engineer 2"
+    },
+    "milestones": [
+      {
+        "text": "Menyusun Dokumen Rekon S1 2026",
+        "checked": false
+      },
+      {
+        "text": "Kirim Draft Dokumen Rekon S1 2026 ke UBPB Kalbar",
+        "checked": false
+      },
+      {
+        "text": "Revisi Draft Dokumen Rekon S1 2026",
+        "checked": false
+      },
+      {
+        "text": "Persetujuan GM Unit Geomin dan GM UBPB Kalbar",
+        "checked": false
+      },
+      {
+        "text": "Arsip",
+        "checked": false
+      }
+    ],
+    "createdAt": "2026-11-23T09:00:54.001Z"
+  }
+]

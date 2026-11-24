@@ -7,5 +7,101 @@
     "password": "bismillah",
     "role": "superadmin",
     "approved": true
+  },
+  {
+    "name": "Mutiara Andini",
+    "position": "Mine Plan",
+    "email": "v.mutiara.andini@antam.com",
+    "stream": "Bauksit",
+    "password": "Hahaha773#",
+    "approved": true
+  },
+  {
+    "name": "Bayu Ajie",
+    "position": "Engineer",
+    "email": "bayu.arrasyid@antam.com",
+    "stream": "Bauksit",
+    "password": "Geomin.2026#",
+    "approved": true
+  },
+  {
+    "name": "Arif Hindarto",
+    "position": "Engineer",
+    "email": "arif.hindarto@antam.com",
+    "stream": "Bauksit",
+    "password": "12199013Ah",
+    "approved": true
+  },
+  {
+    "name": "Arnazt P. Adryanto",
+    "position": "Geology Resource Lead Engineer 1",
+    "email": "arnazt.adryanto@antam.com",
+    "stream": "Nikel",
+    "password": "220009",
+    "approved": true
+  },
+  {
+    "name": "Oni Setia Himawan",
+    "position": "Mine & Geology Data Analysis Engineer",
+    "email": "oni.setia@antam.com",
+    "stream": "Nikel",
+    "password": "Groove.2578",
+    "approved": true
+  },
+  {
+    "name": "Angel Nathasya Emerald",
+    "position": "Junior Resource Geologist",
+    "email": "minedataanalyst.engineer2@antam.com",
+    "stream": "Nikel",
+    "password": "Best2026@",
+    "approved": true
+  },
+  {
+    "name": "Herlando Juniansyah",
+    "position": "Engineer",
+    "email": "herlando.perdana@antam.com",
+    "stream": "Nikel",
+    "password": "dashboardlandos",
+    "approved": true
+  },
+  {
+    "name": "Aerodita Mega Pertiwi Asri",
+    "position": "Hidrogeologist",
+    "email": "aerodita.pertiwi@antam.com",
+    "stream": "Geoteknik",
+    "password": "Hidro.2026#",
+    "approved": true
+  },
+  {
+    "name": "Okta Christal Situmorang",
+    "position": "Mine Engineer",
+    "email": "okta.situmorang@antam.com",
+    "stream": "Emas",
+    "password": "Geomin2026#",
+    "approved": true
+  },
+  {
+    "name": "Pherto",
+    "position": "Geoteknik",
+    "email": "pherto.rimos@antam.com",
+    "stream": "Geoteknik",
+    "password": "Geomin2025#",
+    "approved": true
+  },
+  {
+    "name": "Halley Rionanda",
+    "position": "Mine Strategic Lead Engineer 1",
+    "email": "halley@antam.com",
+    "stream": "Emas",
+    "password": "20911125zZ.",
+    "approved": true
+  },
+  {
+    "name": "test_user",
+    "position": "test_user",
+    "email": "test_user@antam.com",
+    "stream": "Bauksit",
+    "password": "testuser",
+    "approved": true
   }
 ]

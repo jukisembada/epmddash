@@ -1,0 +1,23 @@
+[
+  {
+    "id": "1795427798589",
+    "timestamp": "2026-11-23T09:56:38.589Z",
+    "user": "Juki Sembada",
+    "action": "EDIT_TASK",
+    "detail": "Memperbarui pekerjaan: Konsinyering Penyusunan, Evaluasi dan Submit Revisi RKAB"
+  },
+  {
+    "id": "1795424454002",
+    "timestamp": "2026-11-23T09:00:54.002Z",
+    "user": "Juki Sembada",
+    "action": "ADD_TASK",
+    "detail": "Membuat pekerjaan baru: Menyusun Dokumen Rekonsiliasi Tambang Tayan S1 2026"
+  },
+  {
+    "id": "1795417195900",
+    "timestamp": "2026-11-23T06:59:55.900Z",
+    "user": "Juki Sembada",
+    "action": "DELETE_TASK",
+    "detail": "Menghapus pekerjaan dengan ID: task-1794556457092"
+  }
+]

@@ -110,9 +110,19 @@ async function saveUsersToServer(users) { return apiPost('/api/users', users, 'a
 async function saveTasksToServer(tasks) { return apiPost('/api/tasks', tasks, 'antam_tasks'); }
 async function saveAuditToServer(logs) { return apiPost('/api/audit', logs, 'antam_audit'); }
 
+let serverStorageMode = 'json';
+
 async function checkServerStatus() {
   if (!SERVER_MODE) return false;
-  try { return (await fetch('/api/health')).ok; } catch { return false; }
+  try {
+    const r = await fetch('/api/health');
+    if (!r.ok) return false;
+    const data = await r.json();
+    if (data && data.storage) serverStorageMode = data.storage;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Global variables for edit flow & delete confirmation
@@ -278,7 +288,7 @@ function updateServerStatusIndicator(connected) {
   const text = document.getElementById('server-status-text');
   if (!dot || !text) return;
   dot.className = 'server-dot ' + (connected ? 'connected' : 'offline');
-  text.textContent = connected ? 'File Server' : 'Mode Lokal';
+  text.textContent = connected ? (serverStorageMode === 'mysql' ? 'MySQL Server' : 'File Server') : 'Mode Lokal';
 }
 
 // Superadmin helper
@@ -2588,6 +2598,83 @@ function performBackup(isAuto) {
  */
 function triggerManualBackup() {
   performBackup(false);
+}
+
+function triggerMySQLExport() {
+  if (!isSuperAdmin()) {
+    showToast('Hanya Superadmin yang dapat mengekspor database MySQL.', 'error');
+    return;
+  }
+
+  function sqlVal(v) {
+    if (v === null || v === undefined) return 'NULL';
+    if (typeof v === 'boolean') return v ? '1' : '0';
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '0';
+    return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n') + "'";
+  }
+  function sqlDate(v) {
+    if (!v || typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return 'NULL';
+    return "'" + v.trim() + "'";
+  }
+  function sqlDT(v) {
+    if (!v) return 'CURRENT_TIMESTAMP';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return 'CURRENT_TIMESTAMP';
+    return "'" + d.toISOString().slice(0, 19).replace('T', ' ') + "'";
+  }
+
+  var users = db.users || [];
+  var tasks = db.tasks || [];
+  var lines = [
+    '-- MYSQL DATABASE DUMP — ANTAM EPMD DASHBOARD',
+    '-- Diekspor pada: ' + new Date().toISOString(),
+    'SET NAMES utf8mb4;',
+    'SET FOREIGN_KEY_CHECKS = 0;',
+    'CREATE DATABASE IF NOT EXISTS `epmd_dashboard` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
+    'USE `epmd_dashboard`;',
+    '',
+    'CREATE TABLE IF NOT EXISTS `users` (`id` INT AUTO_INCREMENT PRIMARY KEY, `name` VARCHAR(150) NOT NULL, `email` VARCHAR(190) NOT NULL UNIQUE, `position` VARCHAR(150) DEFAULT \'\', `stream` VARCHAR(50) NOT NULL DEFAULT \'Bauksit\', `password` VARCHAR(255) NOT NULL, `role` VARCHAR(30) NOT NULL DEFAULT \'user\', `approved` TINYINT(1) NOT NULL DEFAULT 1, `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;',
+    'CREATE TABLE IF NOT EXISTS `tasks` (`id` VARCHAR(64) PRIMARY KEY, `name` VARCHAR(255) NOT NULL, `description` TEXT, `stream` VARCHAR(50) NOT NULL, `status` VARCHAR(50) NOT NULL DEFAULT \'Perencanaan\', `location` VARCHAR(190) DEFAULT \'\', `lk_number` VARCHAR(120) DEFAULT \'\', `priority` VARCHAR(30) NOT NULL DEFAULT \'Biasa\', `start_date` DATE DEFAULT NULL, `end_date` DATE DEFAULT NULL, `progress` INT NOT NULL DEFAULT 0, `job_type` VARCHAR(30) NOT NULL DEFAULT \'Individu\', `job_category` VARCHAR(30) DEFAULT \'\', `pic_name` VARCHAR(150) DEFAULT \'\', `pic_email` VARCHAR(190) DEFAULT \'\', `pic_position` VARCHAR(150) DEFAULT \'\', `team_members_json` JSON DEFAULT NULL, `milestones_json` JSON DEFAULT NULL, `comments_json` JSON DEFAULT NULL, `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;',
+    'CREATE TABLE IF NOT EXISTS `audit_logs` (`id` VARCHAR(64) PRIMARY KEY, `timestamp` DATETIME DEFAULT CURRENT_TIMESTAMP, `user_name` VARCHAR(150) NOT NULL, `action` VARCHAR(64) NOT NULL, `detail` TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;',
+    ''
+  ];
+
+  if (users.length > 0) {
+    lines.push('INSERT INTO `users` (`name`, `email`, `position`, `stream`, `password`, `role`, `approved`) VALUES');
+    lines.push(users.map(function (u) {
+      var role = u.role || (u.email && u.email.toLowerCase() === 'juki.sembada@antam.com' ? 'superadmin' : 'user');
+      return '  (' + [sqlVal(u.name || ''), sqlVal((u.email || '').toLowerCase()), sqlVal(u.position || ''), sqlVal(u.stream || 'Bauksit'), sqlVal(u.password || ''), sqlVal(role), u.approved !== false ? 1 : 0].join(', ') + ')';
+    }).join(',\n') + '\nON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `position`=VALUES(`position`), `stream`=VALUES(`stream`), `password`=VALUES(`password`), `role`=VALUES(`role`), `approved`=VALUES(`approved`);\n');
+  }
+
+  if (tasks.length > 0) {
+    lines.push('INSERT INTO `tasks` (`id`, `name`, `description`, `stream`, `status`, `location`, `lk_number`, `priority`, `start_date`, `end_date`, `progress`, `job_type`, `job_category`, `pic_name`, `pic_email`, `pic_position`, `team_members_json`, `milestones_json`, `comments_json`, `created_at`) VALUES');
+    lines.push(tasks.map(function (t) {
+      var prio = normalizeTaskPriority(t.priority);
+      return '  (' + [
+        sqlVal(t.id), sqlVal(t.name || ''), sqlVal(t.desc || ''), sqlVal(t.stream || 'Bauksit'),
+        sqlVal(t.status || 'Perencanaan'), sqlVal(t.location || ''), sqlVal(t.lkNumber || ''),
+        sqlVal(prio), sqlDate(t.start), sqlDate(t.end), Number(t.progress) || 0,
+        sqlVal(t.jobType || 'Individu'), sqlVal(t.jobCategory || ''),
+        sqlVal(t.pic ? t.pic.name : ''), sqlVal(t.pic ? t.pic.email : ''), sqlVal(t.pic ? t.pic.position : ''),
+        sqlVal(JSON.stringify(t.teamMembers || [])), sqlVal(JSON.stringify(t.milestones || [])), sqlVal(JSON.stringify(t.comments || [])),
+        sqlDT(t.createdAt)
+      ].join(', ') + ')';
+    }).join(',\n') + '\nON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `description`=VALUES(`description`), `stream`=VALUES(`stream`), `status`=VALUES(`status`), `location`=VALUES(`location`), `lk_number`=VALUES(`lk_number`), `priority`=VALUES(`priority`), `start_date`=VALUES(`start_date`), `end_date`=VALUES(`end_date`), `progress`=VALUES(`progress`), `job_type`=VALUES(`job_type`), `job_category`=VALUES(`job_category`), `pic_name`=VALUES(`pic_name`), `pic_email`=VALUES(`pic_email`), `pic_position`=VALUES(`pic_position`), `team_members_json`=VALUES(`team_members_json`), `milestones_json`=VALUES(`milestones_json`), `comments_json`=VALUES(`comments_json`);\n');
+  }
+
+  lines.push('SET FOREIGN_KEY_CHECKS = 1;');
+
+  var blob = new Blob([lines.join('\n')], { type: 'application/sql;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'epmd_dashboard_mysql_' + new Date().toISOString().slice(0, 10) + '.sql';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Database berhasil diekspor ke file MySQL (.sql)!', 'success');
 }
 
 /**
