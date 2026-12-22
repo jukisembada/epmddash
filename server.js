@@ -51,6 +51,7 @@ let dataVersion = Date.now();
 // ---- MySQL Connection State ------------------------------------------------
 let dbPool = null;
 let isMySQLActive = false;
+let lastMySQLError = null;
 
 // ---- Middleware ------------------------------------------------------------
 app.use(express.json({ limit: '10mb' }));
@@ -132,6 +133,24 @@ function safeParseJSON(val, fallback) {
   }
 }
 
+function toNullableDate(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : null;
+}
+
+function toMySQLDateTime(val) {
+  const d = val ? new Date(val) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const s = String(val || '').trim();
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) return s;
+    return new Date().toISOString().slice(0, 19).replace('T', ' ');
+  }
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 // ==========================================================================
 // MYSQL INITIALIZATION, AUTO-MIGRATION & AUTO-SEEDING
 // ==========================================================================
@@ -147,34 +166,62 @@ async function initMySQL() {
     if (connectionUrl) {
       dbPool = mysql.createPool({
         uri: connectionUrl,
+        dateStrings: true,
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0
       });
     } else {
-      // Coba buat database jika di MySQL lokal (abaikan jika di shared hosting seperti Niagahoster yang sudah punya DB sendiri)
+      // Coba buat database jika di MySQL lokal (abaikan jika di shared hosting seperti Niagahoster/Hostinger yang sudah punya DB sendiri)
       try {
-        const tempConn = await mysql.createConnection({ host, port, user, password });
+        const tempConn = await mysql.createConnection({ host, port, user, password, connectTimeout: 8000 });
         await tempConn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
         await tempConn.end();
       } catch (_) {
-        // Shared hosting (Niagahoster/cPanel) tidak mengizinkan CREATE DATABASE via koneksi remote; langsung gunakan database yang sudah ada
+        // Shared hosting (Niagahoster/Hostinger/cPanel) tidak mengizinkan CREATE DATABASE; langsung gunakan database yang sudah ada
       }
 
-      dbPool = mysql.createPool({
+      const poolConfig = {
         host,
         port,
         user,
         password,
         database,
+        dateStrings: true,
+        connectTimeout: 10000,
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0
-      });
+      };
+      dbPool = mysql.createPool(poolConfig);
     }
 
-    // Test connection
-    const conn = await dbPool.getConnection();
+    // Test connection (pada Node.js di Hostinger, fallback ke 127.0.0.1 jika hostname/localhost terblokir IPv6 atau loopback)
+    let conn;
+    try {
+      conn = await dbPool.getConnection();
+    } catch (firstErr) {
+      if (!connectionUrl && (host === 'localhost' || /\.hstgr\.io$/i.test(host))) {
+        try {
+          await dbPool.end();
+        } catch (_) { /* ignore */ }
+        dbPool = mysql.createPool({
+          host: '127.0.0.1',
+          port,
+          user,
+          password,
+          database,
+          dateStrings: true,
+          connectTimeout: 10000,
+          waitForConnections: true,
+          connectionLimit: 10,
+          queueLimit: 0
+        });
+        conn = await dbPool.getConnection();
+      } else {
+        throw firstErr;
+      }
+    }
 
     // 1. Buat tabel users
     await conn.query(`
@@ -282,12 +329,14 @@ async function initMySQL() {
 
     conn.release();
     isMySQLActive = true;
+    lastMySQLError = null;
     console.log(`[MYSQL] Terhubung ke database MySQL (${connectionUrl ? 'via MYSQL_URL' : `${host}:${port}/${database}`})`);
 
     // Auto-seed dari file JSON jika tabel MySQL masih kosong
     await seedMySQLIfEmpty();
   } catch (err) {
     isMySQLActive = false;
+    lastMySQLError = err.message;
     dbPool = null;
     console.warn(`[MYSQL WARNING] Tidak dapat terhubung ke MySQL (${err.message}).`);
     console.warn(`[MYSQL WARNING] Menggunakan penyimpanan JSON fallback di folder: ${DATA_DIR}`);
@@ -436,11 +485,11 @@ async function saveTasksToMySQL(tasks) {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           t.id, t.name || '', t.desc || '', t.stream || 'Bauksit', t.status || 'Perencanaan',
-          t.location || '', t.lkNumber || '', prio, t.start || '', t.end || '',
+          t.location || '', t.lkNumber || '', prio, toNullableDate(t.start), toNullableDate(t.end),
           Number(t.progress) || 0, t.jobType || 'Individu', t.jobCategory || '',
           picName, picEmail, picPos,
           JSON.stringify(tmArr), JSON.stringify(msArr), JSON.stringify(cmArr),
-          t.createdAt || new Date().toISOString()
+          toMySQLDateTime(t.createdAt)
         ]
       );
 
@@ -469,7 +518,7 @@ async function saveTasksToMySQL(tasks) {
           const cid = c.id || `${t.id}-cmt-${i + 1}`;
           await conn.query(
             'INSERT INTO `task_comments` (`id`, `task_id`, `author_name`, `author_stream`, `comment_text`, `created_at`) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE `comment_text`=VALUES(`comment_text`)',
-            [cid, t.id, c.author || '', c.stream || '', c.text, c.timestamp || c.createdAt || new Date().toISOString()]
+            [cid, t.id, c.author || '', c.stream || '', c.text, toMySQLDateTime(c.timestamp || c.createdAt)]
           );
         }
       }
@@ -509,7 +558,7 @@ async function saveAuditsToMySQL(logs) {
       const aid = String(a.id || `audit-${Date.now()}-${i}`);
       await conn.query(
         'INSERT INTO `audit_logs` (`id`, `timestamp`, `user_name`, `action`, `detail`) VALUES (?, ?, ?, ?, ?)',
-        [aid, a.timestamp || new Date().toISOString(), a.user || '', a.action || '', a.detail || '']
+        [aid, toMySQLDateTime(a.timestamp), a.user || '', a.action || '', a.detail || '']
       );
     }
     await conn.commit();
@@ -534,8 +583,10 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     storage: isMySQLActive ? 'mysql' : 'json',
+    runtime: 'node',
     time: new Date().toISOString(),
-    version: '3.1.0'
+    version: '3.1.0',
+    mysqlError: isMySQLActive ? null : lastMySQLError
   });
 });
 
@@ -632,7 +683,7 @@ app.post('/api/forgot-password', async (req, res) => {
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (!user) return res.status(404).json({ error: 'Email tidak terdaftar dalam sistem.' });
 
-    const nowIso = new Date().toISOString();
+    const nowIso = toMySQLDateTime(new Date());
 
     if (isMySQLActive) {
       const [existing] = await dbPool.query(

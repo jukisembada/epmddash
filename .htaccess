@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Arahkan seluruh request /api/* ke api.php (Hostinger Apache/PHP)
+    RewriteRule ^api/(.*)$ api.php?_route=$1 [QSA,L]
+</IfModule>
+
+# Lindungi file sensitif agar tidak bisa diakses langsung dari browser
+<FilesMatch "^(\.env|\.env\.example|package\.json|package-lock\.json|server\.js|generate_teams_app\.js|update_html\.js|update_js\.js)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteRule ^(data|database|scripts|\.git|node_modules)/ - [F,L]
+</IfModule>
